@@ -1,0 +1,68 @@
+'use strict';
+
+const { describe, it } = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('path');
+const { scan } = require('../lib/scan');
+
+const fx = (name) => path.join(__dirname, 'fixtures', name);
+
+function byId(result, id) {
+  return result.findings.filter((f) => f.id === id);
+}
+
+describe('scan fixtures', () => {
+  it('clean-app has no findings', () => {
+    const r = scan(fx('clean-app'));
+    assert.deepEqual(r.summary, { error: 0, warn: 0, info: 0 });
+    assert.equal(r.findings.length, 0);
+    assert.ok(r.filesScanned >= 4);
+  });
+
+  it('bad-app reports the expected rule families', () => {
+    const r = scan(fx('bad-app'));
+    const ids = new Set(r.findings.map((f) => f.id));
+    for (const id of ['WEB001', 'WEB002', 'HTML001', 'APP001', 'IFDEF001', 'IFDEF002']) {
+      assert.equal(ids.has(id), true, `missing ${id}: ${JSON.stringify(r.findings, null, 2)}`);
+    }
+    assert.ok(r.summary.error > 0);
+    const web = byId(r, 'WEB001');
+    const names = web.map((f) => f.message);
+    assert.ok(names.some((m) => m.includes('document')));
+    assert.ok(names.some((m) => m.includes('window')));
+    assert.ok(names.some((m) => m.includes('localStorage')));
+    assert.ok(names.some((m) => m.includes('sessionStorage')));
+    assert.ok(names.some((m) => m.includes('XMLHttpRequest')));
+    assert.ok(names.some((m) => m.includes('navigator')));
+    assert.ok(names.some((m) => m.includes('indexedDB')));
+    assert.ok(byId(r, 'WEB002').some((f) => /axios/.test(f.message)));
+    assert.ok(byId(r, 'WEB002').some((f) => /jQuery|jquery/i.test(f.message)));
+    assert.ok(byId(r, 'WEB002').some((f) => f.file.endsWith('package.json')));
+    assert.ok(byId(r, 'HTML001').length >= 1);
+    assert.ok(byId(r, 'APP001').some((f) => /plus/.test(f.message)));
+    assert.ok(byId(r, 'IFDEF002').some((f) => /MP_WEIXIN/.test(f.message)));
+    assert.ok(byId(r, 'IFDEF001').some((f) => /没有对应的 #endif/.test(f.message)));
+  });
+
+  it('mixed-app flags document in H5||MP but not inner H5, platforms/h5, typeof, strings, or ignored lines', () => {
+    const r = scan(fx('mixed-app'));
+    const web = byId(r, 'WEB001');
+    assert.ok(web.some((f) => /document\.title/.test(f.message) || (f.line && f.message.includes('document'))), JSON.stringify(web, null, 2));
+    // inner only-h5 assignment should not be flagged
+    const onlyH5 = web.filter((f) => f.file.includes('pages/index.vue') && f.message.includes('document.body'));
+    assert.equal(onlyH5.length, 0, JSON.stringify(onlyH5, null, 2));
+    // platforms/h5 file is web-only
+    assert.equal(web.some((f) => f.file.includes('platforms/h5')), false);
+    // typeof / strings / property / ignore
+    assert.equal(web.some((f) => /typeof/.test(f.message)), false);
+    assert.equal(web.some((f) => f.message.includes('__ignored')), false);
+    const html = byId(r, 'HTML001');
+    assert.ok(html.length >= 1, 'v-html in H5||MP-WEIXIN should still be MP-possible');
+  });
+
+  it('--disable suppresses a rule', () => {
+    const r = scan(fx('bad-app'), { disable: ['WEB002'] });
+    assert.equal(byId(r, 'WEB002').length, 0);
+    assert.ok(byId(r, 'WEB001').length > 0);
+  });
+});

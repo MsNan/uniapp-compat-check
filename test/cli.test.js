@@ -1,0 +1,53 @@
+'use strict';
+
+const { describe, it } = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('path');
+const { main, parseArgs, CliError } = require('../bin/cli');
+
+function run(argv) {
+  const logs = [];
+  const errs = [];
+  const out = { log: (...a) => logs.push(a.join(' ')), error: (...a) => errs.push(a.join(' ')) };
+  const code = main(argv, out);
+  return { code, logs: logs.join('\n'), errs: errs.join('\n') };
+}
+
+describe('cli', () => {
+  it('parseArgs rejects unknown flags and missing disable values', () => {
+    assert.throws(() => parseArgs(['--nope']), CliError);
+    assert.throws(() => parseArgs(['--disable']), CliError);
+    assert.throws(() => parseArgs(['--disable', 'NOPE']), (e) => e instanceof CliError && /未知规则/.test(e.message));
+    const o = parseArgs(['test/fixtures/clean-app', '--json', '--strict']);
+    assert.equal(o.dir, 'test/fixtures/clean-app');
+    assert.equal(o.json, true);
+    assert.equal(o.strict, true);
+  });
+
+  it('clean fixture exits 0 and prints a pass line', () => {
+    const { code, logs } = run([path.join(__dirname, 'fixtures/clean-app')]);
+    assert.equal(code, 0);
+    assert.match(logs, /未发现需要处理的跨端兼容问题/);
+  });
+
+  it('bad fixture exits 1 and --json includes findings', () => {
+    const { code, logs } = run([path.join(__dirname, 'fixtures/bad-app'), '--json']);
+    assert.equal(code, 1);
+    const data = JSON.parse(logs);
+    assert.ok(data.summary.error > 0);
+    assert.ok(Array.isArray(data.findings) && data.findings.length > 0);
+  });
+
+  it('--rules lists official sources; --help exits 0; bad dir exits 2', () => {
+    const rules = run(['--rules']);
+    assert.equal(rules.code, 0);
+    assert.match(rules.logs, /WEB001/);
+    assert.match(rules.logs, /uniapp\.dcloud\.io/);
+    const help = run(['--help']);
+    assert.equal(help.code, 0);
+    assert.match(help.logs, /用法/);
+    const missing = run(['/tmp/uniapp-compat-check-does-not-exist']);
+    assert.equal(missing.code, 2);
+    assert.match(missing.errs, /目录不存在/);
+  });
+});

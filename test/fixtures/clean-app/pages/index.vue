@@ -1,0 +1,53 @@
+<template>
+  <view class="page">
+    <text>{{ title }}</text>
+    <!-- #ifdef H5 -->
+    <view v-html="html"></view>
+    <!-- #endif -->
+    <!-- #ifdef APP-PLUS -->
+    <view v-html="html"></view>
+    <!-- #endif -->
+  </view>
+</template>
+
+<script>
+export default {
+  data() {
+    return {
+      title: 'ok',
+      html: '<p>hi</p>',
+    };
+  },
+  onLoad() {
+    uni.setStorageSync('k', 'v');
+    const info = uni.getSystemInfoSync();
+    this.title = info.platform;
+    // #ifdef H5
+    document.title = 'ok';
+    window.scrollTo(0, 0);
+    localStorage.setItem('k', 'v');
+    // #endif
+    // #ifdef WEB
+    window.__clean = true;
+    // #endif
+    // #ifdef APP-PLUS
+    plus.runtime.getProperty(plus.runtime.appid, () => {});
+    // #endif
+  },
+};
+</script>
+
+<script module="chart" lang="renderjs">
+export default {
+  mounted() {
+    // renderjs 运行在 App 视图层，可以使用浏览器对象
+    if (typeof document !== 'undefined') {
+      document.createElement('canvas');
+    }
+  },
+};
+</script>
+
+<style>
+.page { padding-bottom: var(--window-bottom); padding-top: var(--window-top); }
+</style>

@@ -1,0 +1,105 @@
+# uniapp-compat-check
+
+[English README](./README.en.md)
+
+[![test](https://github.com/MsNan/uniapp-compat-check/actions/workflows/test.yml/badge.svg)](https://github.com/MsNan/uniapp-compat-check/actions/workflows/test.yml)
+[![license](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
+
+**给 uni-app 做跨端兼容自查**：找出那些在 H5 能跑、编到小程序或 App 就会报 `xx is not defined` / 白屏的写法。
+
+离线、零依赖、只用确定性规则。每条规则都标明 uni-app 官方文档出处，不发明规则。附带一份可交给 Claude Code / Cursor / Codex / Trae 的 [Agent Skill](./skills/uniapp-compat-check/SKILL.md)。
+
+同类工具怎么选：
+
+- 隐私与安全（密钥、明文 http、manifest 权限、分包结构）→ [uniapp-sec-check](https://github.com/MsNan/uniapp-sec-check)
+- 本仓库只做**跨端 API / 条件编译**，不扫描密钥，也不替代 ESLint。
+
+## 为什么需要它
+
+uni-app 官方写得很清楚：非 H5 端的 JS 跑在独立引擎里，没有 `document`、`window`、`localStorage`、`navigator`、`XMLHttpRequest` 这些浏览器对象；也不能用 jQuery 这类依赖浏览器对象的库。[《注意》](https://uniapp.dcloud.io/matter.html) 和 [《JS 语法》](https://uniapp.dcloud.io/tutorial/syntax-js.html) 都强调这一点。
+
+实际项目里最常见的情况是：H5 调试通过，一编微信小程序就白屏。原因往往是浏览器 API 没有用条件编译包起来，或 `#ifdef` 写成了 `MP_WEIXIN` 这种官方不认识的名字（官方规定：未定义平台名时，`#ifdef` 里的代码**不会生效**）。
+
+通用的 `no-restricted-globals` 不会理解 `#ifdef H5` / renderjs / `platforms/h5`。这正是本工具要做的。
+
+## 用法
+
+在 uni-app 项目根目录（含 `manifest.json` 或 `src/manifest.json`）执行：
+
+```bash
+npx -y github:MsNan/uniapp-compat-check
+```
+
+指定目录或给 CI 用 JSON：
+
+```bash
+npx -y github:MsNan/uniapp-compat-check ./my-uni-app --json
+npx -y github:MsNan/uniapp-compat-check ./my-uni-app --strict
+npx -y github:MsNan/uniapp-compat-check --rules
+```
+
+| 选项 | 含义 |
+| --- | --- |
+| `--json` | 输出 JSON |
+| `--strict` | 有警告也返回退出码 1（默认只有错误才是 1） |
+| `--disable ID,ID` | 关闭指定规则 |
+| `--include-uni-modules` | 也扫描 `uni_modules`（默认跳过） |
+| `--rules` | 列出全部规则和官方链接 |
+| `-h, --help` | 帮助 |
+
+退出码：`0` 通过；`1` 有错误；`2` 参数或目录错误。
+
+某行不想检查时，在该行或上一行加上 `compat-check-ignore`。
+
+## 规则
+
+| ID | 级别 | 查什么 | 出处 |
+| --- | --- | --- | --- |
+| WEB001 | 错误 | 在会编进非 H5 端的代码里使用 `document` / `window` / `localStorage` / `sessionStorage` / `XMLHttpRequest` / `indexedDB` / `openDatabase` / `navigator` / `WebGL*` / `location.href` 等。`#ifdef H5`、`#ifdef WEB`、嵌套后仅 H5 生效的区块、`lang="renderjs"` 的 script、以及 `platforms/h5`（或 `web`）目录视为安全。`typeof window` 这类特征检测不报。 | [注意](https://uniapp.dcloud.io/matter.html)、[JS 语法](https://uniapp.dcloud.io/tutorial/syntax-js.html)、[renderjs](https://uniapp.dcloud.io/tutorial/renderjs) |
+| WEB002 | 错误（`package.json` 的 dependencies 为警告） | 引入或调用 `axios` / `jQuery`（官方点名 jQuery；axios 依赖官方列出的 XMLHttpRequest） | [注意](https://uniapp.dcloud.io/matter.html) |
+| HTML001 | 错误 | 会编进任意小程序平台的 `v-html`（H5 / App-Vue 可用，小程序不可用） | [注意](https://uniapp.dcloud.io/matter.html) |
+| APP001 | 错误 | 会编进 H5、小程序或快应用的 `plus.*` / `Native.js` | [注意](https://uniapp.dcloud.io/matter.html) |
+| IFDEF001 | 错误 | `#ifdef` / `#ifndef` 未闭合、多余 `#endif`、缺少平台名或表达式无法解析 | [条件编译](https://uniapp.dcloud.io/tutorial/platform) |
+| IFDEF002 | 警告 | 平台名不在官方 %PLATFORM% 表中（大小写、连字符必须一致，例如 `MP-WEIXIN` 不是 `mp_weixin`）。官方：此时 `#ifdef` 块不生效，`#ifndef` 块会生效。 | [条件编译](https://uniapp.dcloud.io/tutorial/platform) |
+
+正确的修复示例：
+
+```js
+// #ifdef H5
+document.title = '标题';
+// #endif
+
+// #ifdef APP-PLUS
+plus.runtime.getProperty(plus.runtime.appid, () => {});
+// #endif
+```
+
+`#ifdef H5 || MP-WEIXIN` 仍然会编进小程序，里面的 `document` 会继续报错；需要再包一层 `#ifdef H5`，或把浏览器代码拆出去。
+
+## 扫描范围
+
+- 默认从 `manifest.json`（或 `src/manifest.json`）所在目录往下扫，避免把仓库里的 `server/` 一并当成小程序代码。
+- 代码扩展名：`vue` / `nvue` / `uvue` / `js` / `ts` / `uts` 等；条件编译也会检查 `css` / `scss` / `pages.json`。
+- 默认跳过 `node_modules`、`unpackage`、`dist`、`uni_modules`、`.git` 以及 vite/webpack 等配置文件。
+- `WEB001` / `WEB002` / `APP001` 在 Vue 单文件里只扫描 `<script>`，所以样式里的官方 CSS 变量 `var(--window-top)` / `var(--window-bottom)` 不会误报。
+- 单文件超过 1MB 的跳过。
+
+## 局限（请先读）
+
+- 不做完整 JS 解析：变量别名（`const d = document` 再使用 `d`）、拼接出来的平台名，检查不到。
+- 不分析运行期的 `if (uni.getSystemInfoSync().uniPlatform === 'web')`，只认条件编译、renderjs 和 `platforms/` 目录。
+- 第三方库内部的浏览器 API 只有在你的源码（或未忽略的目录）里才会被看到；`node_modules` 默认不扫。
+- 未在真实上线的商业项目上跑过，规则可能有漏报或误报。欢迎开 Issue，但请先去掉密钥和业务代码。
+
+## 开发
+
+```bash
+npm test
+node bin/cli.js test/fixtures/clean-app
+```
+
+要求 Node.js >= 18。测试覆盖 Node 18 / 20 / 22。
+
+## License
+
+[MIT](./LICENSE) © Theo（涛哥） / MsNan
