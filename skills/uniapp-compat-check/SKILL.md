@@ -1,6 +1,6 @@
 ---
 name: uniapp-compat-check
-description: 检查 uni-app 项目里未用条件编译包裹的浏览器对象（window/document/localStorage 等）、axios/jQuery、小程序不支持的 v-html、App 专用 plus/Native.js，以及 #ifdef 未闭合或平台名写错。在把 H5 能跑的页面编到小程序/App 之前、出现白屏或“xx is not defined”时使用。
+description: 检查 uni-app 项目里未用条件编译包裹的浏览器对象（window/document/localStorage 等）、axios/jQuery、小程序不支持的 v-html、App 专用 plus/Native.js、非 H5 的 * / body 选择器、App 端 url(//...)，以及 #ifdef 未闭合或平台名写错。在把 H5 能跑的页面编到小程序/App 之前、出现白屏或“xx is not defined”时使用。
 ---
 
 # uni-app 跨端兼容自查
@@ -21,6 +21,8 @@ npx -y github:MsNan/uniapp-compat-check
 - 不要在会编进小程序或 App 逻辑层的代码里引入 jQuery、axios；网络请求用 `uni.request`。
 - `v-html` 只在 H5 和 App-Vue 可用，小程序不支持。用 `<!-- #ifdef H5 -->` / `#ifdef APP-PLUS` 包起来，或改用 `text` / `rich-text`。
 - `plus.*` / `Native.js` 是 App 特有 API，必须 `// #ifdef APP-PLUS`。
+- 非 H5 端不支持 `*` 选择器；`body` 元素选择器请改为 `page`。不要把 `[attr*="value"]`、`.body` 或 `tbody` 当成这两条规则。`div` / `span` / `a` / `img` 官方只是建议改掉（编译器会转换），不要当成错误去改一圈。
+- App 端 `url(//...)` 会按 file 协议解析，应写成 `url(https://...)`。只在会编进 App 的样式里需要改；`/* #ifdef H5 */` 或排除 App 的条件编译可以保留。
 - 条件编译以 `#ifdef` / `#ifndef` 加官方平台名开头、以 `#endif` 结尾。平台名大小写和连字符必须一致（`MP-WEIXIN`，不是 `mp_weixin`）。官方规定：未定义的平台名会使 `#ifdef` 块不生效、`#ifndef` 块生效。
 - 某行不想检查时，在该行或上一行加 `compat-check-ignore`。
 

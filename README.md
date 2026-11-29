@@ -12,13 +12,13 @@
 同类工具怎么选：
 
 - 隐私与安全（密钥、明文 http、manifest 权限、分包结构）→ [uniapp-sec-check](https://github.com/MsNan/uniapp-sec-check)
-- 本仓库只做**跨端 API / 条件编译**，不扫描密钥，也不替代 ESLint。
+- 本仓库只做**跨端 API / 样式 / 条件编译**，不扫描密钥，也不替代 ESLint。
 
 ## 为什么需要它
 
 uni-app 官方写得很清楚：非 H5 端的 JS 跑在独立引擎里，没有 `document`、`window`、`localStorage`、`navigator`、`XMLHttpRequest` 这些浏览器对象；也不能用 jQuery 这类依赖浏览器对象的库。[《注意》](https://uniapp.dcloud.io/matter.html) 和 [《JS 语法》](https://uniapp.dcloud.io/tutorial/syntax-js.html) 都强调这一点。
 
-实际项目里最常见的情况是：H5 调试通过，一编微信小程序就白屏。原因往往是浏览器 API 没有用条件编译包起来，或 `#ifdef` 写成了 `MP_WEIXIN` 这种官方不认识的名字（官方规定：未定义平台名时，`#ifdef` 里的代码**不会生效**）。
+实际项目里最常见的情况是：H5 调试通过，一编微信小程序就白屏。原因往往是浏览器 API 没有用条件编译包起来，或 `#ifdef` 写成了 `MP_WEIXIN` 这种官方不认识的名字（官方规定：未定义平台名时，`#ifdef` 里的代码**不会生效**）。样式上，官方同样写明非 H5 不支持 `*` 选择器，`body` 应改为 `page`，App 端的 `url(//...)` 会按 file 协议解析。
 
 通用的 `no-restricted-globals` 不会理解 `#ifdef H5` / renderjs / `platforms/h5`。这正是本工具要做的。
 
@@ -59,6 +59,9 @@ npx -y github:MsNan/uniapp-compat-check --rules
 | WEB002 | 错误（`package.json` 的 dependencies 为警告） | 引入或调用 `axios` / `jQuery`（官方点名 jQuery；axios 依赖官方列出的 XMLHttpRequest） | [注意](https://uniapp.dcloud.io/matter.html) |
 | HTML001 | 错误 | 会编进任意小程序平台的 `v-html`（H5 / App-Vue 可用，小程序不可用） | [注意](https://uniapp.dcloud.io/matter.html) |
 | APP001 | 错误 | 会编进 H5、小程序或快应用的 `plus.*` / `Native.js` | [注意](https://uniapp.dcloud.io/matter.html) |
+| CSS001 | 错误 | 会编进非 H5 端的 `*` 通用选择器（`[attr*="value"]`、属性值里的 `*`、`:nth-child` 参数不报） | [注意](https://uniapp.dcloud.io/matter.html) |
+| CSS002 | 错误 | 会编进非 H5 端的 `body` 元素选择器（应改为 `page`）。`.body` / `#body` / `tbody` 不报。`div` / `span` / `a` / `img` 官方只是建议习惯（编译器会转换），不报 | [注意](https://uniapp.dcloud.io/matter.html) |
+| CSS003 | 错误 | 会编进 App 的 `url(//...)` 协议相对路径（官方：App 端 `//` 是 file 协议，应改为 `url(https://...)`）。仅 H5 或排除 App 的条件编译不报 | [注意](https://uniapp.dcloud.io/matter.html) |
 | IFDEF001 | 错误 | `#ifdef` / `#ifndef` 未闭合、多余 `#endif`、缺少平台名或表达式无法解析 | [条件编译](https://uniapp.dcloud.io/tutorial/platform) |
 | IFDEF002 | 警告 | 平台名不在官方 %PLATFORM% 表中（大小写、连字符必须一致，例如 `MP-WEIXIN` 不是 `mp_weixin`）。官方：此时 `#ifdef` 块不生效，`#ifndef` 块会生效。 | [条件编译](https://uniapp.dcloud.io/tutorial/platform) |
 
@@ -74,14 +77,24 @@ plus.runtime.getProperty(plus.runtime.appid, () => {});
 // #endif
 ```
 
+```css
+/* #ifdef H5 */
+* { box-sizing: border-box; }
+body { margin: 0; }
+/* #endif */
+
+page { background: url(https://cdn.example.com/bg.png); }
+```
+
 `#ifdef H5 || MP-WEIXIN` 仍然会编进小程序，里面的 `document` 会继续报错；需要再包一层 `#ifdef H5`，或把浏览器代码拆出去。
 
 ## 扫描范围
 
 - 默认从 `manifest.json`（或 `src/manifest.json`）所在目录往下扫，避免把仓库里的 `server/` 一并当成小程序代码。
-- 代码扩展名：`vue` / `nvue` / `uvue` / `js` / `ts` / `uts` 等；条件编译也会检查 `css` / `scss` / `pages.json`。
+- 代码扩展名：`vue` / `nvue` / `uvue` / `js` / `ts` / `uts` 等；条件编译和 CSS 规则也会检查 `css` / `scss` / `less` / `stylus` / `pages.json`。Vue 单文件里的 CSS001–CSS003 只看 `<style>`（带 `src` 的外部样式走对应文件）。
 - 默认跳过 `node_modules`、`unpackage`、`dist`、`uni_modules`、`.git` 以及 vite/webpack 等配置文件。
-- `WEB001` / `WEB002` / `APP001` 在 Vue 单文件里只扫描 `<script>`，所以样式里的官方 CSS 变量 `var(--window-top)` / `var(--window-bottom)` 不会误报。
+- `WEB001` / `WEB002` / `APP001` 在 Vue 单文件里只扫描 `<script>`，所以样式里的官方 CSS 变量 `var(--window-top)` / `var(--window-bottom)` 不会误报为浏览器对象。
+- 条件编译按整文件连续解析。脚本里未闭合的 `#ifdef H5` 会被报 IFDEF001，同时可能让文件后部的样式被当成仅 H5 而不再报 CSS 规则。
 - 单文件超过 1MB 的跳过。
 
 ## 局限（请先读）

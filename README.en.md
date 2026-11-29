@@ -9,11 +9,11 @@ A **cross-platform compatibility checker** for uni-app: find browser APIs and ot
 
 Offline, zero dependencies, deterministic rules only. Every rule cites official uni-app docs — this tool does not invent requirements. An [agent skill](./skills/uniapp-compat-check/SKILL.md) is included for Claude Code / Cursor / Codex / Trae.
 
-Related: secrets, cleartext HTTP, manifest permissions and subpackage structure belong in [uniapp-sec-check](https://github.com/MsNan/uniapp-sec-check). This repository is only about **cross-platform APIs and conditional compilation**.
+Related: secrets, cleartext HTTP, manifest permissions and subpackage structure belong in [uniapp-sec-check](https://github.com/MsNan/uniapp-sec-check). This repository is only about **cross-platform APIs, styles, and conditional compilation**.
 
 ## Why
 
-Official uni-app docs state that JS on non-H5 targets runs in a dedicated engine. There is no `document`, `window`, `localStorage`, `navigator`, or `XMLHttpRequest`, and libraries such as jQuery that depend on those objects cannot be used. See [Notes](https://uniapp.dcloud.io/matter.html) and [JS syntax](https://uniapp.dcloud.io/tutorial/syntax-js.html).
+Official uni-app docs state that JS on non-H5 targets runs in a dedicated engine. There is no `document`, `window`, `localStorage`, `navigator`, or `XMLHttpRequest`, and libraries such as jQuery that depend on those objects cannot be used. See [Notes](https://uniapp.dcloud.io/matter.html) and [JS syntax](https://uniapp.dcloud.io/tutorial/syntax-js.html). The same Notes page also says non-H5 targets do not support the `*` selector, the `body` type selector should be changed to `page`, and `url(//...)` is resolved as the file protocol on App.
 
 A generic `no-restricted-globals` rule does not understand `#ifdef H5`, renderjs, or the `platforms/h5` directory. That is what this checker is for.
 
@@ -48,14 +48,28 @@ Add `compat-check-ignore` on a line (or the previous line) to skip it.
 | WEB002 | error (warning for `dependencies` in `package.json`) | `axios` / `jQuery` imports or calls (jQuery is named by the official docs; axios depends on `XMLHttpRequest`, which is listed) | [Notes](https://uniapp.dcloud.io/matter.html) |
 | HTML001 | error | `v-html` in code that can compile to any mini-program target (supported on H5 and App-Vue only) | [Notes](https://uniapp.dcloud.io/matter.html) |
 | APP001 | error | `plus.*` / `Native.js` in code that can compile to H5, a mini program, or a quick app | [Notes](https://uniapp.dcloud.io/matter.html) |
+| CSS001 | error | The `*` universal selector in styles that can compile to a non-H5 target (`[attr*="value"]`, `*` in property values, and `:nth-child` arguments are not flagged) | [Notes](https://uniapp.dcloud.io/matter.html) |
+| CSS002 | error | The `body` type selector in styles that can compile to a non-H5 target (change it to `page`). `.body`, `#body`, and `tbody` are not flagged. Official docs only *suggest* replacing `div` / `span` / `a` / `img` (the compiler rewrites them), so those are not flagged | [Notes](https://uniapp.dcloud.io/matter.html) |
+| CSS003 | error | Protocol-relative `url(//...)` in styles that can compile to App (official: `//` is the file protocol on App; use `url(https://...)` instead). H5-only or non-App ifdef blocks are not flagged | [Notes](https://uniapp.dcloud.io/matter.html) |
 | IFDEF001 | error | Unclosed `#ifdef` / `#ifndef`, extra `#endif`, missing platform name, or an expression that cannot be parsed | [Conditional compilation](https://uniapp.dcloud.io/tutorial/platform) |
 | IFDEF002 | warning | A platform id that is not in the official `%PLATFORM%` table (case and hyphens must match, e.g. `MP-WEIXIN` not `mp_weixin`). Official behavior: the `#ifdef` body is dropped; the `#ifndef` body is kept. | [Conditional compilation](https://uniapp.dcloud.io/tutorial/platform) |
 
-`#ifdef H5 || MP-WEIXIN` still compiles to a mini program, so `document` inside it is still an error. Nest a further `#ifdef H5`, or move the browser-only code out.
+`#ifdef H5 || MP-WEIXIN` still compiles to a mini program, so `document` (and `*` / `body`) inside it is still an error. Nest a further `#ifdef H5`, or move the browser-only / H5-only code out.
+
+```css
+/* #ifdef H5 */
+* { box-sizing: border-box; }
+body { margin: 0; }
+/* #endif */
+
+page { background: url(https://cdn.example.com/bg.png); }
+```
 
 ## Scope and limits
 
-The scan starts at the directory that contains `manifest.json` (or `src/manifest.json`) so a sibling `server/` folder is not treated as mini-program code. `node_modules`, `unpackage`, `dist`, `uni_modules`, and bundler config files are skipped by default. In Vue SFCs, `WEB001` / `WEB002` / `APP001` look at `<script>` only, so official CSS variables such as `var(--window-top)` and `var(--window-bottom)` are not flagged.
+The scan starts at the directory that contains `manifest.json` (or `src/manifest.json`) so a sibling `server/` folder is not treated as mini-program code. `node_modules`, `unpackage`, `dist`, `uni_modules`, and bundler config files are skipped by default. In Vue SFCs, `WEB001` / `WEB002` / `APP001` look at `<script>` only, so official CSS variables such as `var(--window-top)` and `var(--window-bottom)` are not flagged as browser objects. `CSS001`–`CSS003` look at `<style>` blocks and standalone stylesheets (`.css` / `.scss` / `.less` / `.stylus`). A `<style src="...">` is skipped; the referenced file is scanned on its own.
+
+Conditional compilation is parsed as one stream for the whole file. An unclosed `#ifdef H5` in the script is reported as IFDEF001, and may also cause later styles in that file to be treated as H5-only (so CSS rules would not fire there).
 
 This is not a full JS parser: aliases such as `const d = document` and runtime checks like `uni.getSystemInfoSync()` are not followed. It has not been run against production commercial apps; false positives and false negatives are possible. Please strip secrets and private business code before filing an issue.
 

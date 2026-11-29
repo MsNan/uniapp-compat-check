@@ -1,0 +1,4 @@
+/* standalone stylesheet also scanned */
+* { box-sizing: border-box; }
+body { font-size: 14px; }
+.hero { background: url(//cdn.example.com/sheet.png); }

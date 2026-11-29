@@ -37,3 +37,16 @@ export default {
   },
 };
 </script>
+
+<style>
+/* #ifdef H5 || MP-WEIXIN */
+/* 会编进小程序，* 和 body 仍应报；MP 不是 App，url(//) 不应报 CSS003 */
+* { box-sizing: border-box; }
+body { margin: 0; }
+.hero { background: url(//cdn.example.com/mixed.png); }
+/* #endif */
+/* #ifdef H5 */
+* { margin: 0; }
+body { font-size: 14px; }
+/* #endif */
+</style>

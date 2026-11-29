@@ -22,7 +22,7 @@ describe('scan fixtures', () => {
   it('bad-app reports the expected rule families', () => {
     const r = scan(fx('bad-app'));
     const ids = new Set(r.findings.map((f) => f.id));
-    for (const id of ['WEB001', 'WEB002', 'HTML001', 'APP001', 'IFDEF001', 'IFDEF002']) {
+    for (const id of ['WEB001', 'WEB002', 'HTML001', 'APP001', 'CSS001', 'CSS002', 'CSS003', 'IFDEF001', 'IFDEF002']) {
       assert.equal(ids.has(id), true, `missing ${id}: ${JSON.stringify(r.findings, null, 2)}`);
     }
     assert.ok(r.summary.error > 0);
@@ -42,6 +42,10 @@ describe('scan fixtures', () => {
     assert.ok(byId(r, 'APP001').some((f) => /plus/.test(f.message)));
     assert.ok(byId(r, 'IFDEF002').some((f) => /MP_WEIXIN/.test(f.message)));
     assert.ok(byId(r, 'IFDEF001').some((f) => /没有对应的 #endif/.test(f.message)));
+    assert.ok(byId(r, 'CSS001').some((f) => f.file.endsWith('pages/index.vue')));
+    assert.ok(byId(r, 'CSS001').some((f) => f.file.endsWith('common.css')));
+    assert.ok(byId(r, 'CSS002').length >= 1);
+    assert.ok(byId(r, 'CSS003').some((f) => /url\(\/\//.test(f.message)));
   });
 
   it('mixed-app flags document in H5||MP but not inner H5, platforms/h5, typeof, strings, or ignored lines', () => {
@@ -58,11 +62,30 @@ describe('scan fixtures', () => {
     assert.equal(web.some((f) => f.message.includes('__ignored')), false);
     const html = byId(r, 'HTML001');
     assert.ok(html.length >= 1, 'v-html in H5||MP-WEIXIN should still be MP-possible');
+    const cssStar = byId(r, 'CSS001');
+    assert.ok(cssStar.some((f) => f.file.includes('pages/index.vue')), 'H5||MP * should still be CSS001');
+    // inner only-H5 * / body should not be flagged
+    const onlyH5Css = cssStar.filter((f) => f.line && f.message.includes('H5 only'));
+    assert.equal(onlyH5Css.length, 0);
+    // * and body inside the trailing #ifdef H5 block should not be flagged;
+    // the first * / body in H5||MP-WEIXIN should.
+    assert.ok(cssStar.length >= 1);
+    const cssBody = byId(r, 'CSS002');
+    assert.ok(cssBody.length >= 1, 'H5||MP body should still be CSS002');
+    const cssUrl = byId(r, 'CSS003');
+    assert.equal(cssUrl.length, 0, 'url(//) in H5||MP-WEIXIN is not App-possible: ' + JSON.stringify(cssUrl, null, 2));
   });
 
   it('--disable suppresses a rule', () => {
     const r = scan(fx('bad-app'), { disable: ['WEB002'] });
     assert.equal(byId(r, 'WEB002').length, 0);
     assert.ok(byId(r, 'WEB001').length > 0);
+  });
+
+  it('does not flag official exceptions: attribute *=, .body, https url, H5-only CSS, MP-only url(//)', () => {
+    const r = scan(fx('clean-app'));
+    assert.equal(byId(r, 'CSS001').length, 0, JSON.stringify(byId(r, 'CSS001'), null, 2));
+    assert.equal(byId(r, 'CSS002').length, 0, JSON.stringify(byId(r, 'CSS002'), null, 2));
+    assert.equal(byId(r, 'CSS003').length, 0, JSON.stringify(byId(r, 'CSS003'), null, 2));
   });
 });

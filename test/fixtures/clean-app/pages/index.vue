@@ -51,3 +51,18 @@ export default {
 <style>
 .page { padding-bottom: var(--window-bottom); padding-top: var(--window-top); }
 </style>
+
+<style>
+.item[class*="foo"] { color: red; }
+.body, #body, tbody td { color: #333; }
+.page { background: url(https://example.com/a.png); }
+.row { width: 10px * 2; }
+li:nth-child(2n * 1) { opacity: 1; }
+/* #ifdef H5 */
+* { box-sizing: border-box; }
+body { margin: 0; background: url(//cdn.example.com/h5.png); }
+/* #endif */
+/* #ifdef MP-WEIXIN */
+.page { background: url(//cdn.example.com/mp.png); }
+/* #endif */
+</style>

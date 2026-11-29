@@ -1,3 +1,9 @@
+<style>
+* { margin: 0; padding: 0; }
+body { font-size: 16px; }
+.hero { background: url(//cdn.example.com/hero.png); }
+</style>
+
 <template>
   <view>
     <view v-html="html"></view>
