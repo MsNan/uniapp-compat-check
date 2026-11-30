@@ -45,6 +45,8 @@ describe('cli', () => {
     assert.match(rules.logs, /CSS001/);
     assert.match(rules.logs, /CSS002/);
     assert.match(rules.logs, /CSS003/);
+    assert.match(rules.logs, /LIFE001/);
+    assert.match(rules.logs, /@dcloudio\/uni-app/);
     assert.match(rules.logs, /uniapp\.dcloud\.io/);
     const help = run(['--help']);
     assert.equal(help.code, 0);

@@ -22,7 +22,7 @@ describe('scan fixtures', () => {
   it('bad-app reports the expected rule families', () => {
     const r = scan(fx('bad-app'));
     const ids = new Set(r.findings.map((f) => f.id));
-    for (const id of ['WEB001', 'WEB002', 'HTML001', 'APP001', 'CSS001', 'CSS002', 'CSS003', 'IFDEF001', 'IFDEF002']) {
+    for (const id of ['WEB001', 'WEB002', 'HTML001', 'APP001', 'CSS001', 'CSS002', 'CSS003', 'LIFE001', 'IFDEF001', 'IFDEF002']) {
       assert.equal(ids.has(id), true, `missing ${id}: ${JSON.stringify(r.findings, null, 2)}`);
     }
     assert.ok(r.summary.error > 0);
@@ -80,6 +80,16 @@ describe('scan fixtures', () => {
     const r = scan(fx('bad-app'), { disable: ['WEB002'] });
     assert.equal(byId(r, 'WEB002').length, 0);
     assert.ok(byId(r, 'WEB001').length > 0);
+  });
+
+  it('LIFE001 flags hooks imported from vue, not Options API or @dcloudio/uni-app', () => {
+    const bad = scan(fx('bad-app'));
+    const life = byId(bad, 'LIFE001');
+    assert.ok(life.some((f) => f.file.endsWith('pages/setup-bad.vue') && /onLoad/.test(f.message) && /vue/.test(f.message)), JSON.stringify(life, null, 2));
+    assert.ok(life.some((f) => /@vue\/composition-api/.test(f.message) && /onReady/.test(f.message)), JSON.stringify(life, null, 2));
+    assert.equal(life.some((f) => f.file.endsWith('pages/index.vue')), false, 'Options API onLoad() must not be flagged');
+    const clean = scan(fx('clean-app'));
+    assert.equal(byId(clean, 'LIFE001').length, 0, JSON.stringify(byId(clean, 'LIFE001'), null, 2));
   });
 
   it('does not flag official exceptions: attribute *=, .body, https url, H5-only CSS, MP-only url(//)', () => {

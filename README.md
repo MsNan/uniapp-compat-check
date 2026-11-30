@@ -12,13 +12,13 @@
 同类工具怎么选：
 
 - 隐私与安全（密钥、明文 http、manifest 权限、分包结构）→ [uniapp-sec-check](https://github.com/MsNan/uniapp-sec-check)
-- 本仓库只做**跨端 API / 样式 / 条件编译**，不扫描密钥，也不替代 ESLint。
+- 本仓库只做**跨端 API / 样式 / 生命周期导入 / 条件编译**，不扫描密钥，也不替代 ESLint。
 
 ## 为什么需要它
 
 uni-app 官方写得很清楚：非 H5 端的 JS 跑在独立引擎里，没有 `document`、`window`、`localStorage`、`navigator`、`XMLHttpRequest` 这些浏览器对象；也不能用 jQuery 这类依赖浏览器对象的库。[《注意》](https://uniapp.dcloud.io/matter.html) 和 [《JS 语法》](https://uniapp.dcloud.io/tutorial/syntax-js.html) 都强调这一点。
 
-实际项目里最常见的情况是：H5 调试通过，一编微信小程序就白屏。原因往往是浏览器 API 没有用条件编译包起来，或 `#ifdef` 写成了 `MP_WEIXIN` 这种官方不认识的名字（官方规定：未定义平台名时，`#ifdef` 里的代码**不会生效**）。样式上，官方同样写明非 H5 不支持 `*` 选择器，`body` 应改为 `page`，App 端的 `url(//...)` 会按 file 协议解析。
+实际项目里最常见的情况是：H5 调试通过，一编微信小程序就白屏。原因往往是浏览器 API 没有用条件编译包起来，或 `#ifdef` 写成了 `MP_WEIXIN` 这种官方不认识的名字（官方规定：未定义平台名时，`#ifdef` 里的代码**不会生效**）。样式上，官方同样写明非 H5 不支持 `*` 选择器，`body` 应改为 `page`，App 端的 `url(//...)` 会按 file 协议解析。组合式 API 里还有一个常见坑：`onLoad` / `onShow` 这类应用和页面生命周期必须从 `@dcloudio/uni-app` 导入，从 `vue` 导入不会生效（H5 能跑的选项式写法不受影响）。
 
 通用的 `no-restricted-globals` 不会理解 `#ifdef H5` / renderjs / `platforms/h5`。这正是本工具要做的。
 
@@ -62,6 +62,7 @@ npx -y github:MsNan/uniapp-compat-check --rules
 | CSS001 | 错误 | 会编进非 H5 端的 `*` 通用选择器（`[attr*="value"]`、属性值里的 `*`、`:nth-child` 参数不报） | [注意](https://uniapp.dcloud.io/matter.html) |
 | CSS002 | 错误 | 会编进非 H5 端的 `body` 元素选择器（应改为 `page`）。`.body` / `#body` / `tbody` 不报。`div` / `span` / `a` / `img` 官方只是建议习惯（编译器会转换），不报 | [注意](https://uniapp.dcloud.io/matter.html) |
 | CSS003 | 错误 | 会编进 App 的 `url(//...)` 协议相对路径（官方：App 端 `//` 是 file 协议，应改为 `url(https://...)`）。仅 H5 或排除 App 的条件编译不报 | [注意](https://uniapp.dcloud.io/matter.html) |
+| LIFE001 | 错误 | 从 `vue` 或 `@vue/composition-api` 导入了官方应用/页面生命周期（如 `onLoad`、`onShow`、`onReady`、`onLaunch`、`onPageShow`）。须改为 `import { onLoad } from '@dcloudio/uni-app'`。选项式 `export default { onLoad() {} }`、`import { onMounted } from 'vue'`、以及从 `@dcloudio/uni-app` 的导入不报 | [Vue3 组合式 API](https://uniapp.dcloud.net.cn/tutorial/vue3-composition-api.html)、[Vue2 组合式 API](https://uniapp.dcloud.net.cn/tutorial/vue-composition-api.html)、[页面生命周期](https://uniapp.dcloud.net.cn/tutorial/page.html)、[应用生命周期](https://uniapp.dcloud.net.cn/collocation/App.html) |
 | IFDEF001 | 错误 | `#ifdef` / `#ifndef` 未闭合、多余 `#endif`、缺少平台名或表达式无法解析 | [条件编译](https://uniapp.dcloud.io/tutorial/platform) |
 | IFDEF002 | 警告 | 平台名不在官方 %PLATFORM% 表中（大小写、连字符必须一致，例如 `MP-WEIXIN` 不是 `mp_weixin`）。官方：此时 `#ifdef` 块不生效，`#ifndef` 块会生效。 | [条件编译](https://uniapp.dcloud.io/tutorial/platform) |
 
