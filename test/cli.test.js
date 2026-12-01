@@ -46,6 +46,8 @@ describe('cli', () => {
     assert.match(rules.logs, /CSS002/);
     assert.match(rules.logs, /CSS003/);
     assert.match(rules.logs, /LIFE001/);
+    assert.match(rules.logs, /VUE001/);
+    assert.match(rules.logs, /data 必须是返回对象的函数/);
     assert.match(rules.logs, /@dcloudio\/uni-app/);
     assert.match(rules.logs, /uniapp\.dcloud\.io/);
     const help = run(['--help']);

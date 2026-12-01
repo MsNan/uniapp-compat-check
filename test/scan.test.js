@@ -22,7 +22,7 @@ describe('scan fixtures', () => {
   it('bad-app reports the expected rule families', () => {
     const r = scan(fx('bad-app'));
     const ids = new Set(r.findings.map((f) => f.id));
-    for (const id of ['WEB001', 'WEB002', 'HTML001', 'APP001', 'CSS001', 'CSS002', 'CSS003', 'LIFE001', 'IFDEF001', 'IFDEF002']) {
+    for (const id of ['WEB001', 'WEB002', 'HTML001', 'APP001', 'CSS001', 'CSS002', 'CSS003', 'LIFE001', 'VUE001', 'IFDEF001', 'IFDEF002']) {
       assert.equal(ids.has(id), true, `missing ${id}: ${JSON.stringify(r.findings, null, 2)}`);
     }
     assert.ok(r.summary.error > 0);
@@ -90,6 +90,16 @@ describe('scan fixtures', () => {
     assert.equal(life.some((f) => f.file.endsWith('pages/index.vue')), false, 'Options API onLoad() must not be flagged');
     const clean = scan(fx('clean-app'));
     assert.equal(byId(clean, 'LIFE001').length, 0, JSON.stringify(byId(clean, 'LIFE001'), null, 2));
+  });
+
+
+  it('VUE001 flags object-literal data in Vue SFCs, not data() or props.data', () => {
+    const bad = scan(fx('bad-app'));
+    const vue = byId(bad, 'VUE001');
+    assert.ok(vue.some((f) => f.file.endsWith('pages/data-bad.vue') && /对象字面量/.test(f.message)), JSON.stringify(vue, null, 2));
+    assert.equal(vue.some((f) => f.file.endsWith('pages/index.vue')), false, 'data() must not be flagged');
+    const clean = scan(fx('clean-app'));
+    assert.equal(byId(clean, 'VUE001').length, 0, JSON.stringify(byId(clean, 'VUE001'), null, 2));
   });
 
   it('does not flag official exceptions: attribute *=, .body, https url, H5-only CSS, MP-only url(//)', () => {
