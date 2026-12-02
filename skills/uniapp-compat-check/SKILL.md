@@ -1,6 +1,6 @@
 ---
 name: uniapp-compat-check
-description: 检查 uni-app 项目里未用条件编译包裹的浏览器对象（window/document/localStorage 等）、axios/jQuery、小程序不支持的 v-html、App 专用 plus/Native.js、非 H5 的 * / body 选择器、App 端 url(//...)、从 vue 误导入的 onLoad 等 uni-app 生命周期、把 data 写成对象字面量，以及 #ifdef 未闭合或平台名写错。在把 H5 能跑的页面编到小程序/App 之前、出现白屏或“xx is not defined”、组合式写法里页面生命周期不执行、或页面再次打开仍显示上次数据时使用。
+description: 检查 uni-app 项目里未用条件编译包裹的浏览器对象（window/document/localStorage 等）、axios/jQuery、小程序不支持的 v-html、App 专用 plus/Native.js、非 H5 的 * / body 选择器、App 端 url(//...)、从 vue 误导入的 onLoad 等 uni-app 生命周期、把 data 写成对象字面量、微信小程序式属性插值 {{}}、Vue3 与 vue/nvue 同名的 js/ts 文件，以及 #ifdef 未闭合或平台名写错。在把 H5 能跑的页面编到小程序/App 之前、出现白屏或“xx is not defined”、组合式写法里页面生命周期不执行、页面再次打开仍显示上次数据、属性绑不上，或小程序编译提示同名 js 冲突时使用。
 ---
 
 # uni-app 跨端兼容自查
@@ -25,6 +25,8 @@ npx -y github:MsNan/uniapp-compat-check
 - App 端 `url(//...)` 会按 file 协议解析，应写成 `url(https://...)`。只在会编进 App 的样式里需要改；`/* #ifdef H5 */` 或排除 App 的条件编译可以保留。
 - 组合式 API 里，`onLoad` / `onShow` / `onReady` / `onLaunch` / `onPageShow` 等应用和页面生命周期必须 `import { onLoad } from '@dcloudio/uni-app'`，不要从 `vue` 或 `@vue/composition-api` 导入。选项式 `export default { onLoad() {} }` 不用改。
 - 组件选项 `data` 必须是返回初始数据对象的函数。不要写成 `data: { title: 'Hello' }`，否则页面关闭后数据不会销毁，再次打开会显示上次数据。请改为 `data() { return { title: 'Hello' } }`。`props` / `inject` 里名为 data 的字段不用改。
+- 不要在属性里写微信小程序式插值，例如 `id="item-{{id}}"`。请改成 `v-bind:id="'item-' + id"` 或 `:id="'item-' + id"`。文本里的 `{{ title }}` 不用改。
+- Vue3 项目的页面或组件目录下，不要放与 `vue` / `nvue` 同名的 `js` / `ts` 文件（小程序端会编译出同名 js，发生冲突）。改名或移出该目录。Vue2 项目这条不适用。
 - 条件编译以 `#ifdef` / `#ifndef` 加官方平台名开头、以 `#endif` 结尾。平台名大小写和连字符必须一致（`MP-WEIXIN`，不是 `mp_weixin`）。官方规定：未定义的平台名会使 `#ifdef` 块不生效、`#ifndef` 块生效。
 - 某行不想检查时，在该行或上一行加 `compat-check-ignore`。
 

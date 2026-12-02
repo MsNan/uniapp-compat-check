@@ -22,7 +22,7 @@ describe('scan fixtures', () => {
   it('bad-app reports the expected rule families', () => {
     const r = scan(fx('bad-app'));
     const ids = new Set(r.findings.map((f) => f.id));
-    for (const id of ['WEB001', 'WEB002', 'HTML001', 'APP001', 'CSS001', 'CSS002', 'CSS003', 'LIFE001', 'VUE001', 'IFDEF001', 'IFDEF002']) {
+    for (const id of ['WEB001', 'WEB002', 'HTML001', 'APP001', 'CSS001', 'CSS002', 'CSS003', 'LIFE001', 'VUE001', 'VUE002', 'FILE001', 'IFDEF001', 'IFDEF002']) {
       assert.equal(ids.has(id), true, `missing ${id}: ${JSON.stringify(r.findings, null, 2)}`);
     }
     assert.ok(r.summary.error > 0);
@@ -100,6 +100,25 @@ describe('scan fixtures', () => {
     assert.equal(vue.some((f) => f.file.endsWith('pages/index.vue')), false, 'data() must not be flagged');
     const clean = scan(fx('clean-app'));
     assert.equal(byId(clean, 'VUE001').length, 0, JSON.stringify(byId(clean, 'VUE001'), null, 2));
+  });
+
+  it('VUE002 flags WeChat-style attribute mustaches, not text / v-bind / v-pre / H5-only', () => {
+    const bad = scan(fx('bad-app'));
+    const vue = byId(bad, 'VUE002');
+    assert.ok(vue.some((f) => f.file.endsWith('pages/bind-bad.vue') && /item-\{\{id\}\}/.test(f.message) || /\{\{id\}\}/.test(f.message)), JSON.stringify(vue, null, 2));
+    assert.ok(vue.some((f) => f.file.endsWith('pages/bind-bad.vue') && /\{\{url\}\}/.test(f.message)), JSON.stringify(vue, null, 2));
+    const clean = scan(fx('clean-app'));
+    assert.equal(byId(clean, 'VUE002').length, 0, JSON.stringify(byId(clean, 'VUE002'), null, 2));
+  });
+
+  it('FILE001 flags Vue3 same-name js/ts, not Vue2 or differently named helpers', () => {
+    const bad = scan(fx('bad-app'));
+    const files = byId(bad, 'FILE001');
+    assert.ok(files.some((f) => f.file.endsWith('pages/conflict/conflict.js') && /conflict\.vue/.test(f.message)), JSON.stringify(files, null, 2));
+    const vue2 = scan(fx('vue2-app'));
+    assert.equal(byId(vue2, 'FILE001').length, 0, JSON.stringify(byId(vue2, 'FILE001'), null, 2));
+    const clean = scan(fx('clean-app'));
+    assert.equal(byId(clean, 'FILE001').length, 0, JSON.stringify(byId(clean, 'FILE001'), null, 2));
   });
 
   it('does not flag official exceptions: attribute *=, .body, https url, H5-only CSS, MP-only url(//)', () => {

@@ -1,0 +1,8 @@
+{
+  "name": "vue2-app",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "vue": "^2.6.14"
+  }
+}

@@ -1,8 +1,12 @@
 <template>
   <view class="page">
     <text>{{ title }}</text>
+    <view :id="'item-' + title"></view>
+    <!-- comment should not flag: <view id="item-{{id}}"></view> -->
+    <view v-pre id="item-{{title}}"></view>
     <!-- #ifdef H5 -->
     <view v-html="html"></view>
+    <view id="h5-{{title}}"></view>
     <!-- #endif -->
     <!-- #ifdef APP-PLUS -->
     <view v-html="html"></view>
