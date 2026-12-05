@@ -49,9 +49,16 @@ describe('cli', () => {
     assert.match(rules.logs, /VUE001/);
     assert.match(rules.logs, /VUE002/);
     assert.match(rules.logs, /FILE001/);
+    assert.match(rules.logs, /VUE003/);
+    assert.match(rules.logs, /VUE004/);
+    assert.match(rules.logs, /VUE005/);
+    assert.match(rules.logs, /VUE006/);
     assert.match(rules.logs, /data 必须是返回对象的函数/);
     assert.match(rules.logs, /微信小程序式属性插值/);
     assert.match(rules.logs, /同名 js\/ts/);
+    assert.match(rules.logs, /v-once/);
+    assert.match(rules.logs, /keep-alive/);
+    assert.match(rules.logs, /vue-api/);
     assert.match(rules.logs, /@dcloudio\/uni-app/);
     assert.match(rules.logs, /uniapp\.dcloud\.io/);
     const help = run(['--help']);

@@ -12,13 +12,13 @@
 同类工具怎么选：
 
 - 隐私与安全（密钥、明文 http、manifest 权限、分包结构）→ [uniapp-sec-check](https://github.com/MsNan/uniapp-sec-check)
-- 本仓库只做**跨端 API / 样式 / 生命周期导入 / data 选项 / 属性插值 / 同名文件 / 条件编译**，不扫描密钥，也不替代 ESLint。
+- 本仓库只做**跨端 API / 样式 / 生命周期导入 / data 选项 / 属性插值 / 同名文件 / Vue 指令与内置组件兼容 / 条件编译**，不扫描密钥，也不替代 ESLint。
 
 ## 为什么需要它
 
 uni-app 官方写得很清楚：非 H5 端的 JS 跑在独立引擎里，没有 `document`、`window`、`localStorage`、`navigator`、`XMLHttpRequest` 这些浏览器对象；也不能用 jQuery 这类依赖浏览器对象的库。[《注意》](https://uniapp.dcloud.io/matter.html) 和 [《JS 语法》](https://uniapp.dcloud.io/tutorial/syntax-js.html) 都强调这一点。
 
-实际项目里最常见的情况是：H5 调试通过，一编微信小程序就白屏。原因往往是浏览器 API 没有用条件编译包起来，或 `#ifdef` 写成了 `MP_WEIXIN` 这种官方不认识的名字（官方规定：未定义平台名时，`#ifdef` 里的代码**不会生效**）。样式上，官方同样写明非 H5 不支持 `*` 选择器，`body` 应改为 `page`，App 端的 `url(//...)` 会按 file 协议解析。组合式 API 里还有一个常见坑：`onLoad` / `onShow` 这类应用和页面生命周期必须从 `@dcloudio/uni-app` 导入，从 `vue` 导入不会生效（H5 能跑的选项式写法不受影响）。另外官方写明：`data` 必须是返回初始数据对象的函数，写成 `data: { title: 'Hello' }` 会在页面关闭后留下上次的数据。从微信小程序迁过来时，属性里的 `id="item-{{id}}"` 也不支持，要改成 Vue 的 `v-bind`。Vue3 项目里还不能在页面或组件目录下放与 `vue` / `nvue` 同名的 `js` / `ts` 文件（小程序编译会冲突）。
+实际项目里最常见的情况是：H5 调试通过，一编微信小程序就白屏。原因往往是浏览器 API 没有用条件编译包起来，或 `#ifdef` 写成了 `MP_WEIXIN` 这种官方不认识的名字（官方规定：未定义平台名时，`#ifdef` 里的代码**不会生效**）。样式上，官方同样写明非 H5 不支持 `*` 选择器，`body` 应改为 `page`，App 端的 `url(//...)` 会按 file 协议解析。组合式 API 里还有一个常见坑：`onLoad` / `onShow` 这类应用和页面生命周期必须从 `@dcloudio/uni-app` 导入，从 `vue` 导入不会生效（H5 能跑的选项式写法不受影响）。另外官方写明：`data` 必须是返回初始数据对象的函数，写成 `data: { title: 'Hello' }` 会在页面关闭后留下上次的数据。从微信小程序迁过来时，属性里的 `id="item-{{id}}"` 也不支持，要改成 Vue 的 `v-bind`。Vue3 项目里还不能在页面或组件目录下放与 `vue` / `nvue` 同名的 `js` / `ts` 文件（小程序编译会冲突）。官方 [Vue 2](https://uniapp.dcloud.io/tutorial/vue-api.html) / [Vue 3](https://uniapp.dcloud.io/tutorial/vue3-api.html) API 兼容表还写明：`v-once` / `v-pre` 和小程序里的动态组件 `<component :is>` 不可用；`v-cloak`、`<transition>`、`<keep-alive>` 仅 H5 可用。
 
 通用的 `no-restricted-globals` 不会理解 `#ifdef H5` / renderjs / `platforms/h5`。这正是本工具要做的。
 
@@ -64,6 +64,10 @@ npx -y github:MsNan/uniapp-compat-check --rules
 | CSS003 | 错误 | 会编进 App 的 `url(//...)` 协议相对路径（官方：App 端 `//` 是 file 协议，应改为 `url(https://...)`）。仅 H5 或排除 App 的条件编译不报 | [注意](https://uniapp.dcloud.io/matter.html) |
 | VUE001 | 错误 | 组件选项把 `data` 写成对象字面量（官方错误示例：`data: { title: 'Hello' }`）。须改为 `data() { return { title: 'Hello' } }`。`props` / `inject` 里名为 data 的字段，以及 `data()` / `data: function ()` / `data: () => ({})` 不报。非 `.vue` / `.nvue` / `.uvue` 文件里单独的 `export default { data: { ... } }`（没有 methods、生命周期等其他 Vue 选项，也不是 defineComponent / Vue.extend）不报，以免误伤配置对象 | [注意](https://uniapp.dcloud.io/matter.html) |
 | VUE002 | 错误 | 模板属性里写了微信小程序式插值（官方错误示例：`id="item-{{id}}"`）。须改为 `v-bind:id="'item-' + id"` 或 `:id="'item-' + id"`。文本插值 `{{ title }}`、注释、已是 Vue 绑定的属性（`:id` / `v-bind` / `@click` / `v-if`）、`v-pre`，以及仅 H5 的条件编译不报 | [注意](https://uniapp.dcloud.io/matter.html) |
+| VUE003 | 错误 | 会编进任意小程序平台的 `v-once` / `v-pre`（官方兼容表：H5 和 App 可用，小程序不可用）。仅 H5 或仅 App 的条件编译不报 | [Vue 2 API](https://uniapp.dcloud.io/tutorial/vue-api.html)、[Vue 3 API](https://uniapp.dcloud.io/tutorial/vue3-api.html) |
+| VUE004 | 错误 | 会编进 App 或小程序的 `v-cloak` / `v-is`（官方兼容表：仅 H5 可用）。仅 H5 的条件编译不报 | [Vue 2 API](https://uniapp.dcloud.io/tutorial/vue-api.html)、[Vue 3 API](https://uniapp.dcloud.io/tutorial/vue3-api.html) |
+| VUE005 | 错误 | 会编进任意小程序平台的动态组件 `<component>` / `<Component>`，以及属性名恰好是 `is` / `:is` / `v-bind:is` 的写法（官方兼容表：H5 和 App 可用，App 端 is 须为字符串，小程序不可用）。`<uni-transition>` 等自定义组件、`is-xxx` / `:isActive` 不报。仅 H5 或仅 App 的条件编译不报 | [Vue 2 API](https://uniapp.dcloud.io/tutorial/vue-api.html)、[Vue 3 API](https://uniapp.dcloud.io/tutorial/vue3-api.html) |
+| VUE006 | 错误 | 会编进非 H5 端的 `<transition>` / `<transition-group>` / `<keep-alive>`（含 PascalCase）。官方兼容表：仅 H5 可用，App 和小程序都不可用。`<uni-transition>`、样式里的 `transition` 属性不报。Teleport 因微信/支付宝/京东小程序在文档列出的版本起可用，本工具不报 | [Vue 2 API](https://uniapp.dcloud.io/tutorial/vue-api.html)、[Vue 3 API](https://uniapp.dcloud.io/tutorial/vue3-api.html) |
 | FILE001 | 错误 | Vue3 项目里，与同目录 `vue` / `nvue` 同名的 `js` / `ts` 文件（官方：小程序端 vue 会编译为同名 js，会发生冲突）。只在能判定为 Vue3 的项目上报（`manifest.json` 的 `vueVersion`、`vue` 依赖主版本，或 `@dcloudio/vite-plugin-uni`）；Vue2 或无法判定时不报。官方未点名 `uvue`。`foo.d.ts` 与 `foo.vue` 不同名，不报 | [注意](https://uniapp.dcloud.io/matter.html) |
 | LIFE001 | 错误 | 从 `vue` 或 `@vue/composition-api` 导入了官方应用/页面生命周期（如 `onLoad`、`onShow`、`onReady`、`onLaunch`、`onPageShow`）。须改为 `import { onLoad } from '@dcloudio/uni-app'`。选项式 `export default { onLoad() {} }`、`import { onMounted } from 'vue'`、以及从 `@dcloudio/uni-app` 的导入不报 | [Vue3 组合式 API](https://uniapp.dcloud.net.cn/tutorial/vue3-composition-api.html)、[Vue2 组合式 API](https://uniapp.dcloud.net.cn/tutorial/vue-composition-api.html)、[页面生命周期](https://uniapp.dcloud.net.cn/tutorial/page.html)、[应用生命周期](https://uniapp.dcloud.net.cn/collocation/App.html) |
 | IFDEF001 | 错误 | `#ifdef` / `#ifndef` 未闭合、多余 `#endif`、缺少平台名或表达式无法解析 | [条件编译](https://uniapp.dcloud.io/tutorial/platform) |

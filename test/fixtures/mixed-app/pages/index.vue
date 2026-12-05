@@ -2,6 +2,19 @@
   <view>
     <!-- #ifdef H5 || MP-WEIXIN -->
     <view v-html="html"></view>
+    <view v-once>{{ html }}</view>
+    <keep-alive><view /></keep-alive>
+    <!-- #endif -->
+    <!-- #ifdef H5 -->
+    <view v-once>{{ html }}</view>
+    <keep-alive><view /></keep-alive>
+    <view v-cloak></view>
+    <!-- #endif -->
+    <!-- #ifdef APP-PLUS -->
+    <view v-once>{{ html }}</view>
+    <component :is="html"></component>
+    <keep-alive><view /></keep-alive>
+    <view v-cloak></view>
     <!-- #endif -->
   </view>
 </template>

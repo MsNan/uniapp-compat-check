@@ -3,11 +3,20 @@
     <text>{{ title }}</text>
     <view :id="'item-' + title"></view>
     <!-- comment should not flag: <view id="item-{{id}}"></view> -->
+    <!-- #ifdef H5 || APP-PLUS -->
     <view v-pre id="item-{{title}}"></view>
+    <view v-once>{{ title }}</view>
+    <component :is="title"></component>
+    <!-- #endif -->
     <!-- #ifdef H5 -->
     <view v-html="html"></view>
     <view id="h5-{{title}}"></view>
+    <view v-cloak></view>
+    <keep-alive><view /></keep-alive>
+    <transition name="fade"><view /></transition>
     <!-- #endif -->
+    <uni-transition name="fade"></uni-transition>
+    <view :is-preview="title"></view>
     <!-- #ifdef APP-PLUS -->
     <view v-html="html"></view>
     <!-- #endif -->
