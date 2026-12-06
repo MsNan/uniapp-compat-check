@@ -31,6 +31,11 @@ export default {
       html: '<p>hi</p>',
     };
   },
+  filters: {
+    cap(v) {
+      return v;
+    },
+  },
   onLoad() {
     uni.setStorageSync('k', 'v');
     const info = uni.getSystemInfoSync();
@@ -39,6 +44,10 @@ export default {
     document.title = 'ok';
     window.scrollTo(0, 0);
     localStorage.setItem('k', 'v');
+    Vue.filter('h5', (v) => v);
+    Vue.directive('h5', {});
+    Vue.compile('<view/>');
+    defineAsyncComponent(() => import('./x.vue'));
     // #endif
     // #ifdef WEB
     window.__clean = true;

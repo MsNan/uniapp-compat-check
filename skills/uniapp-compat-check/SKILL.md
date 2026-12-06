@@ -1,6 +1,6 @@
 ---
 name: uniapp-compat-check
-description: 检查 uni-app 项目里未用条件编译包裹的浏览器对象（window/document/localStorage 等）、axios/jQuery、小程序不支持的 v-html、App 专用 plus/Native.js、非 H5 的 * / body 选择器、App 端 url(//...)、从 vue 误导入的 onLoad 等 uni-app 生命周期、把 data 写成对象字面量、微信小程序式属性插值 {{}}、Vue3 与 vue/nvue 同名的 js/ts 文件、官方兼容表里小程序不支持的 v-once / v-pre / 动态组件 component、仅 H5 可用的 v-cloak / transition / keep-alive，以及 #ifdef 未闭合或平台名写错。在把 H5 能跑的页面编到小程序/App 之前、出现白屏或“xx is not defined”、组合式写法里页面生命周期不执行、页面再次打开仍显示上次数据、属性绑不上、小程序编译提示同名 js 冲突，或 transition / keep-alive / 动态组件在非 H5 端无效时使用。
+description: 检查 uni-app 项目里未用条件编译包裹的浏览器对象（window/document/localStorage 等）、axios/jQuery、小程序不支持的 v-html、App 专用 plus/Native.js、非 H5 的 * / body 选择器、App 端 url(//...)、从 vue 误导入的 onLoad 等 uni-app 生命周期、把 data 写成对象字面量、微信小程序式属性插值 {{}}、Vue3 与 vue/nvue 同名的 js/ts 文件、官方兼容表里小程序不支持的 v-once / v-pre / 动态组件 component / Vue.filter / Vue.directive、仅 H5 可用的 v-cloak / transition / keep-alive / functional / 字符串 template / render / defineAsyncComponent，以及 #ifdef 未闭合或平台名写错。在把 H5 能跑的页面编到小程序/App 之前、出现白屏或“xx is not defined”、组合式写法里页面生命周期不执行、页面再次打开仍显示上次数据、属性绑不上、小程序编译提示同名 js 冲突，或 transition / keep-alive / 动态组件 / 过滤器 / 异步组件在非 H5 端无效时使用。
 ---
 
 # uni-app 跨端兼容自查
@@ -28,6 +28,7 @@ npx -y github:MsNan/uniapp-compat-check
 - 不要在属性里写微信小程序式插值，例如 `id="item-{{id}}"`。请改成 `v-bind:id="'item-' + id"` 或 `:id="'item-' + id"`。文本里的 `{{ title }}` 不用改。
 - Vue3 项目的页面或组件目录下，不要放与 `vue` / `nvue` 同名的 `js` / `ts` 文件（小程序端会编译出同名 js，发生冲突）。改名或移出该目录。Vue2 项目这条不适用。
 - 官方 Vue API 兼容表：`v-once` / `v-pre` 和小程序里的 `<component :is>` 不可用，请用条件编译排除小程序或改为静态组件；`v-cloak`、`<transition>`、`<transition-group>`、`<keep-alive>` 仅 H5 可用，会编进 App 或小程序时用 `<!-- #ifdef H5 -->` 包起来。不要把 `<uni-transition>` 或样式里的 `transition` 当成错误。
+- `Vue.filter(` / `Vue.directive(` 和组件选项 `directives` 在小程序不可用，请用条件编译排除小程序。组件选项 `filters` 和 `{{ x | filter }}` 不用改。`functional: true`、字符串 `template` / `render` / `Vue.compile(`、以及 `defineAsyncComponent` 仅 H5 可用（uni-app 的 Vue 是运行时版本），请改用普通单文件组件或放进 `// #ifdef H5`。不要把 `defineComponent` 当成错误。
 - 条件编译以 `#ifdef` / `#ifndef` 加官方平台名开头、以 `#endif` 结尾。平台名大小写和连字符必须一致（`MP-WEIXIN`，不是 `mp_weixin`）。官方规定：未定义的平台名会使 `#ifdef` 块不生效、`#ifndef` 块生效。
 - 某行不想检查时，在该行或上一行加 `compat-check-ignore`。
 

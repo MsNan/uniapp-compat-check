@@ -22,7 +22,7 @@ describe('scan fixtures', () => {
   it('bad-app reports the expected rule families', () => {
     const r = scan(fx('bad-app'));
     const ids = new Set(r.findings.map((f) => f.id));
-    for (const id of ['WEB001', 'WEB002', 'HTML001', 'APP001', 'CSS001', 'CSS002', 'CSS003', 'LIFE001', 'VUE001', 'VUE002', 'VUE003', 'VUE004', 'VUE005', 'VUE006', 'FILE001', 'IFDEF001', 'IFDEF002']) {
+    for (const id of ['WEB001', 'WEB002', 'HTML001', 'APP001', 'CSS001', 'CSS002', 'CSS003', 'LIFE001', 'VUE001', 'VUE002', 'VUE003', 'VUE004', 'VUE005', 'VUE006', 'VUE007', 'VUE008', 'VUE009', 'VUE010', 'FILE001', 'IFDEF001', 'IFDEF002']) {
       assert.equal(ids.has(id), true, `missing ${id}: ${JSON.stringify(r.findings, null, 2)}`);
     }
     assert.ok(r.summary.error > 0);
@@ -143,6 +143,41 @@ describe('scan fixtures', () => {
     assert.ok(m4.some((f) => /v-cloak/.test(f.message)), 'v-cloak in APP-PLUS: ' + JSON.stringify(m4, null, 2));
     assert.ok(m6.some((f) => /keep-alive/.test(f.message)), JSON.stringify(m6, null, 2));
     assert.equal(m5.length, 0, 'component in APP-PLUS only must not be VUE005: ' + JSON.stringify(m5, null, 2));
+  });
+
+
+  it('VUE007–VUE010 follow official Vue API matrices; filters / defineComponent / H5-only stay quiet', () => {
+    const bad = scan(fx('bad-app'));
+    const v7 = byId(bad, 'VUE007');
+    const v8 = byId(bad, 'VUE008');
+    const v9 = byId(bad, 'VUE009');
+    const v10 = byId(bad, 'VUE010');
+    assert.ok(v7.some((f) => f.file.endsWith('main.js') && /Vue\.filter/.test(f.message)), JSON.stringify(v7, null, 2));
+    assert.ok(v7.some((f) => f.file.endsWith('main.js') && /Vue\.directive/.test(f.message)), JSON.stringify(v7, null, 2));
+    assert.ok(v7.some((f) => f.file.endsWith('pages/api-bad.vue') && /directives/.test(f.message)), JSON.stringify(v7, null, 2));
+    assert.equal(v7.some((f) => /使用了组件选项 filters/.test(f.message)), false, 'filters option must not be VUE007: ' + JSON.stringify(v7, null, 2));
+    assert.ok(v8.some((f) => f.file.endsWith('pages/api-bad.vue') && /functional/.test(f.message)), JSON.stringify(v8, null, 2));
+    assert.ok(v9.some((f) => f.file.endsWith('main.js') && /Vue\.compile/.test(f.message)), JSON.stringify(v9, null, 2));
+    assert.ok(v9.some((f) => f.file.endsWith('pages/api-bad.vue') && /template/.test(f.message)), JSON.stringify(v9, null, 2));
+    assert.ok(v9.some((f) => f.file.endsWith('pages/api-bad.vue') && /render/.test(f.message)), JSON.stringify(v9, null, 2));
+    assert.ok(v10.some((f) => f.file.endsWith('pages/api-bad.vue') && /defineAsyncComponent/.test(f.message)), JSON.stringify(v10, null, 2));
+
+    const clean = scan(fx('clean-app'));
+    assert.equal(byId(clean, 'VUE007').length, 0, JSON.stringify(byId(clean, 'VUE007'), null, 2));
+    assert.equal(byId(clean, 'VUE008').length, 0, JSON.stringify(byId(clean, 'VUE008'), null, 2));
+    assert.equal(byId(clean, 'VUE009').length, 0, JSON.stringify(byId(clean, 'VUE009'), null, 2));
+    assert.equal(byId(clean, 'VUE010').length, 0, JSON.stringify(byId(clean, 'VUE010'), null, 2));
+
+    const mixed = scan(fx('mixed-app'));
+    const m7 = byId(mixed, 'VUE007');
+    const m8 = byId(mixed, 'VUE008');
+    const m9 = byId(mixed, 'VUE009');
+    const m10 = byId(mixed, 'VUE010');
+    assert.ok(m7.some((f) => /Vue\.filter/.test(f.message) || /directives/.test(f.message)), 'filter/directive in H5||MP: ' + JSON.stringify(m7, null, 2));
+    assert.equal(m7.some((f) => f.file.endsWith('pages/api-app.vue')), false, 'directives in APP-PLUS must not be VUE007: ' + JSON.stringify(m7, null, 2));
+    assert.ok(m8.some((f) => f.file.endsWith('pages/api-app.vue') && /functional/.test(f.message)), JSON.stringify(m8, null, 2));
+    assert.ok(m9.some((f) => f.file.endsWith('pages/api-app.vue')), JSON.stringify(m9, null, 2));
+    assert.ok(m10.some((f) => /defineAsyncComponent/.test(f.message)), 'defineAsyncComponent in H5||MP or APP-PLUS: ' + JSON.stringify(m10, null, 2));
   });
 
   it('FILE001 flags Vue3 same-name js/ts, not Vue2 or differently named helpers', () => {
