@@ -9,6 +9,12 @@ export default {
   render(h) {
     return h('view');
   },
+  model: { prop: 'title', event: 'change' },
+  inheritAttrs: false,
+  activated() {},
+  mounted() {
+    console.log(this.$attrs, this.$listeners);
+  },
 };
 // #endif
 </script>

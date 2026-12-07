@@ -1,12 +1,14 @@
 <template functional>
-  <view>{{ title | cap }}</view>
+  <view v-bind="$attrs" v-on="$listeners">{{ title | cap }}</view>
 </template>
 
 <script>
-import { defineAsyncComponent, defineComponent } from 'vue';
+import { defineAsyncComponent, defineComponent, onActivated, onDeactivated } from 'vue';
 
 export default {
   functional: true,
+  model: { prop: 'title', event: 'change' },
+  inheritAttrs: false,
   directives: {
     focus: {},
   },
@@ -18,6 +20,13 @@ export default {
   template: '<view>{{ title }}</view>',
   render(h) {
     return h('view', this.title);
+  },
+  activated() {},
+  deactivated() {},
+  mounted() {
+    Vue.nextTick(() => {});
+    console.log(this.$attrs, this.$listeners);
+    onActivated(() => {});
   },
 };
 </script>

@@ -22,7 +22,7 @@ describe('scan fixtures', () => {
   it('bad-app reports the expected rule families', () => {
     const r = scan(fx('bad-app'));
     const ids = new Set(r.findings.map((f) => f.id));
-    for (const id of ['WEB001', 'WEB002', 'HTML001', 'APP001', 'CSS001', 'CSS002', 'CSS003', 'LIFE001', 'VUE001', 'VUE002', 'VUE003', 'VUE004', 'VUE005', 'VUE006', 'VUE007', 'VUE008', 'VUE009', 'VUE010', 'FILE001', 'IFDEF001', 'IFDEF002']) {
+    for (const id of ['WEB001', 'WEB002', 'HTML001', 'APP001', 'CSS001', 'CSS002', 'CSS003', 'LIFE001', 'VUE001', 'VUE002', 'VUE003', 'VUE004', 'VUE005', 'VUE006', 'VUE007', 'VUE008', 'VUE009', 'VUE010', 'VUE011', 'VUE012', 'VUE013', 'VUE014', 'FILE001', 'IFDEF001', 'IFDEF002']) {
       assert.equal(ids.has(id), true, `missing ${id}: ${JSON.stringify(r.findings, null, 2)}`);
     }
     assert.ok(r.summary.error > 0);
@@ -178,6 +178,37 @@ describe('scan fixtures', () => {
     assert.ok(m8.some((f) => f.file.endsWith('pages/api-app.vue') && /functional/.test(f.message)), JSON.stringify(m8, null, 2));
     assert.ok(m9.some((f) => f.file.endsWith('pages/api-app.vue')), JSON.stringify(m9, null, 2));
     assert.ok(m10.some((f) => /defineAsyncComponent/.test(f.message)), 'defineAsyncComponent in H5||MP or APP-PLUS: ' + JSON.stringify(m10, null, 2));
+  });
+
+  it('VUE011–VUE014 follow official Vue API matrices; $nextTick / v-model / methods.activated stay quiet', () => {
+    const bad = scan(fx('bad-app'));
+    const v11 = byId(bad, 'VUE011');
+    const v12 = byId(bad, 'VUE012');
+    const v13 = byId(bad, 'VUE013');
+    const v14 = byId(bad, 'VUE014');
+    assert.ok(v11.some((f) => f.file.endsWith('pages/api-bad.vue') && /model/.test(f.message)), JSON.stringify(v11, null, 2));
+    assert.ok(v11.some((f) => /inheritAttrs/.test(f.message)), JSON.stringify(v11, null, 2));
+    assert.ok(v12.some((f) => f.file.endsWith('pages/api-bad.vue') && /\$attrs/.test(f.message)), JSON.stringify(v12, null, 2));
+    assert.ok(v12.some((f) => /\$listeners/.test(f.message)), JSON.stringify(v12, null, 2));
+    assert.ok(v13.some((f) => /activated/.test(f.message)), JSON.stringify(v13, null, 2));
+    assert.ok(v14.some((f) => f.file.endsWith('main.js') && /Vue\.nextTick/.test(f.message)), JSON.stringify(v14, null, 2));
+
+    const clean = scan(fx('clean-app'));
+    assert.equal(byId(clean, 'VUE011').length, 0, JSON.stringify(byId(clean, 'VUE011'), null, 2));
+    assert.equal(byId(clean, 'VUE012').length, 0, JSON.stringify(byId(clean, 'VUE012'), null, 2));
+    assert.equal(byId(clean, 'VUE013').length, 0, JSON.stringify(byId(clean, 'VUE013'), null, 2));
+    assert.equal(byId(clean, 'VUE014').length, 0, JSON.stringify(byId(clean, 'VUE014'), null, 2));
+
+    const mixed = scan(fx('mixed-app'));
+    const m11 = byId(mixed, 'VUE011');
+    const m12 = byId(mixed, 'VUE012');
+    const m13 = byId(mixed, 'VUE013');
+    const m14 = byId(mixed, 'VUE014');
+    assert.equal(m11.some((f) => f.file.endsWith('pages/api-app.vue')), false, 'model/inheritAttrs in APP-PLUS must not be VUE011: ' + JSON.stringify(m11, null, 2));
+    assert.ok(m12.some((f) => /\$attrs/.test(f.message) || /\$listeners/.test(f.message)), '$attrs in H5||MP: ' + JSON.stringify(m12, null, 2));
+    assert.equal(m12.some((f) => f.file.endsWith('pages/api-app.vue')), false, '$attrs in APP-PLUS must not be VUE012: ' + JSON.stringify(m12, null, 2));
+    assert.equal(m13.some((f) => f.file.endsWith('pages/api-app.vue')), false, 'activated in APP-PLUS must not be VUE013: ' + JSON.stringify(m13, null, 2));
+    assert.ok(m14.some((f) => /Vue\.nextTick/.test(f.message)), 'Vue.nextTick in H5||MP or APP-PLUS: ' + JSON.stringify(m14, null, 2));
   });
 
   it('FILE001 flags Vue3 same-name js/ts, not Vue2 or differently named helpers', () => {

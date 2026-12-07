@@ -103,4 +103,90 @@ describe('findVueApiHits', () => {
     const src = "export default { directives: { a: 1 }, timeout: 3 };";
     assert.equal(byRule(findVueApiHits(src, { inVueSfc: false }), 'VUE007').length, 0);
   });
+
+  it('flags model option and inheritAttrs, not v-model or data.model', () => {
+    const src = [
+      "<template><view v-model=\"title\"></view></template>",
+      "<script>",
+      "export default {",
+      "  model: { prop: 'title', event: 'change' },",
+      "  inheritAttrs: false,",
+      "  data() { return { title: 'x', model: { prop: 'nope' } } },",
+      "};",
+      "</script>",
+    ].join('\n');
+    const hits = byRule(findVueApiHits(src, { inVueSfc: true }), 'VUE011');
+    assert.ok(hits.some((h) => h.name === 'model'), JSON.stringify(hits));
+    assert.ok(hits.some((h) => h.name === 'inheritAttrs'), JSON.stringify(hits));
+    const noShape = "export default { model: { foo: 1 }, data() { return {} } }";
+    assert.equal(byRule(findVueApiHits(noShape, { inVueSfc: true }), 'VUE011').length, 0);
+    const lone = "export default { model: { prop: 'x', event: 'y' }, timeout: 3 };";
+    assert.equal(byRule(findVueApiHits(lone, { inVueSfc: false }), 'VUE011').length, 0);
+  });
+
+  it('flags $attrs / $listeners in script and template, not comments or $nextTick', () => {
+    const src = [
+      "<template>",
+      "  <view v-bind=\"$attrs\" v-on=\"$listeners\"></view>",
+      "  <!-- v-bind=\"$attrs\" -->",
+      "</template>",
+      "<script>",
+      "export default {",
+      "  mounted() {",
+      "    console.log(this.$attrs, this.$listeners);",
+      "    this.$nextTick(() => {});",
+      "  },",
+      "};",
+      "</script>",
+    ].join('\n');
+    const hits = byRule(findVueApiHits(src, { inVueSfc: true }), 'VUE012');
+    assert.ok(hits.some((h) => h.name === '$attrs' && h.kind === 'template-prop'), JSON.stringify(hits));
+    assert.ok(hits.some((h) => h.name === '$listeners' && h.kind === 'template-prop'), JSON.stringify(hits));
+    assert.ok(hits.some((h) => h.name === '$attrs' && h.kind === 'script-prop'), JSON.stringify(hits));
+    assert.ok(hits.some((h) => h.name === '$listeners' && h.kind === 'script-prop'), JSON.stringify(hits));
+    assert.equal(hits.filter((h) => h.kind === 'template-prop').length, 2, JSON.stringify(hits));
+    assert.equal(hits.some((h) => /nextTick/.test(h.name)), false);
+    const quoted = 'const s = "this.$attrs";\n// this.$listeners';
+    assert.equal(byRule(findVueApiHits(quoted, { inVueSfc: false }), 'VUE012').length, 0);
+  });
+
+  it('flags activated / onActivated, not methods.activated or attribute text', () => {
+    const src = [
+      "<template><view data-status=\"activated\"></view></template>",
+      "<script>",
+      "import { onActivated, onDeactivated, onMounted } from 'vue';",
+      "export default {",
+      "  activated() {},",
+      "  deactivated() {},",
+      "  methods: { activated() { return 1 } },",
+      "  mounted() { onActivated(() => {}); },",
+      "};",
+      "</script>",
+    ].join('\n');
+    const hits = byRule(findVueApiHits(src, { inVueSfc: true }), 'VUE013');
+    assert.ok(hits.some((h) => h.name === 'activated' && h.kind === 'option'), JSON.stringify(hits));
+    assert.ok(hits.some((h) => h.name === 'deactivated' && h.kind === 'option'), JSON.stringify(hits));
+    assert.ok(hits.some((h) => h.name === 'onActivated' && h.kind === 'import'), JSON.stringify(hits));
+    assert.ok(hits.some((h) => h.name === 'onDeactivated' && h.kind === 'import'), JSON.stringify(hits));
+    assert.ok(hits.some((h) => h.name === 'onActivated' && h.kind === 'call'), JSON.stringify(hits));
+    assert.equal(hits.some((h) => h.name === 'onMounted'), false);
+  });
+
+  it('flags Vue.nextTick, not this.$nextTick or imported nextTick', () => {
+    const src = [
+      "import { nextTick } from 'vue';",
+      "Vue.nextTick(() => {});",
+      "export default {",
+      "  mounted() {",
+      "    this.$nextTick(() => {});",
+      "    nextTick(() => {});",
+      "  },",
+      "};",
+    ].join('\n');
+    const hits = byRule(findVueApiHits(src, { inVueSfc: true }), 'VUE014');
+    assert.equal(hits.length, 1, JSON.stringify(hits));
+    assert.equal(hits[0].name, 'Vue.nextTick');
+    const commented = "// Vue.nextTick(() => {});\nconst s = \"Vue.nextTick(() => {})\";";
+    assert.equal(byRule(findVueApiHits(commented, { inVueSfc: false }), 'VUE014').length, 0);
+  });
 });

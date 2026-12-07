@@ -57,6 +57,10 @@ describe('cli', () => {
     assert.match(rules.logs, /VUE008/);
     assert.match(rules.logs, /VUE009/);
     assert.match(rules.logs, /VUE010/);
+    assert.match(rules.logs, /VUE011/);
+    assert.match(rules.logs, /VUE012/);
+    assert.match(rules.logs, /VUE013/);
+    assert.match(rules.logs, /VUE014/);
     assert.match(rules.logs, /data 必须是返回对象的函数/);
     assert.match(rules.logs, /微信小程序式属性插值/);
     assert.match(rules.logs, /同名 js\/ts/);
@@ -64,6 +68,10 @@ describe('cli', () => {
     assert.match(rules.logs, /keep-alive/);
     assert.match(rules.logs, /Vue\.filter/);
     assert.match(rules.logs, /defineAsyncComponent/);
+    assert.match(rules.logs, /inheritAttrs/);
+    assert.match(rules.logs, /\$attrs/);
+    assert.match(rules.logs, /activated/);
+    assert.match(rules.logs, /Vue\.nextTick/);
     assert.match(rules.logs, /functional/);
     assert.match(rules.logs, /vue-api/);
     assert.match(rules.logs, /@dcloudio\/uni-app/);
