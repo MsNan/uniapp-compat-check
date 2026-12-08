@@ -7,6 +7,8 @@ import { defineAsyncComponent, defineComponent, onActivated, onDeactivated } fro
 
 export default {
   functional: true,
+  delimiters: ['[[', ']]'],
+  extends: {},
   model: { prop: 'title', event: 'change' },
   inheritAttrs: false,
   directives: {
@@ -25,7 +27,8 @@ export default {
   deactivated() {},
   mounted() {
     Vue.nextTick(() => {});
-    console.log(this.$attrs, this.$listeners);
+    Vue.extend({});
+    console.log(this.$attrs, this.$listeners, this.$el);
     onActivated(() => {});
   },
 };

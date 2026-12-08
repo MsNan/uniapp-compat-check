@@ -189,4 +189,60 @@ describe('findVueApiHits', () => {
     const commented = "// Vue.nextTick(() => {});\nconst s = \"Vue.nextTick(() => {})\";";
     assert.equal(byRule(findVueApiHits(commented, { inVueSfc: false }), 'VUE014').length, 0);
   });
+
+  it('flags Vue.extend, not the extends option or comments', () => {
+    const src = [
+      "const Ctor = Vue.extend({ data() { return {} } });",
+      "export default {",
+      "  extends: Base,",
+      "  data() { return {} },",
+      "};",
+    ].join('\n');
+    const hits = byRule(findVueApiHits(src, { inVueSfc: true }), 'VUE015');
+    assert.equal(hits.length, 1, JSON.stringify(hits));
+    assert.equal(hits[0].name, 'Vue.extend');
+    const commented = '// Vue.extend({})\nconst s = "Vue.extend({})";';
+    assert.equal(byRule(findVueApiHits(commented, { inVueSfc: false }), 'VUE015').length, 0);
+  });
+
+  it('flags the delimiters option, not a method named delimiters', () => {
+    const src = [
+      "export default {",
+      "  delimiters: ['[[', ']]'],",
+      "  data() { return {} },",
+      "  methods: { delimiters() { return 1 } },",
+      "};",
+    ].join('\n');
+    const hits = byRule(findVueApiHits(src, { inVueSfc: true }), 'VUE016');
+    assert.equal(hits.length, 1, JSON.stringify(hits));
+    assert.equal(hits[0].name, 'delimiters');
+    const methodOnly = 'export default { delimiters() {}, data() { return {} } };';
+    assert.equal(byRule(findVueApiHits(methodOnly, { inVueSfc: true }), 'VUE016').length, 0);
+    const lone = 'export default { delimiters: [1, 2] };';
+    assert.equal(byRule(findVueApiHits(lone, { inVueSfc: false }), 'VUE016').length, 0);
+  });
+
+  it('flags .$el in script and $el in template, not a bare $el variable or $element', () => {
+    const src = [
+      "<template>",
+      "  <view>{{ $el }}</view>",
+      "  <!-- {{ $el }} -->",
+      "</template>",
+      "<script>",
+      "export default {",
+      "  mounted() {",
+      "    this.$el.style.display = 'none';",
+      "    this?.$el;",
+      "    const $el = 1;",
+      "    this.$element = 2;",
+      "  },",
+      "};",
+      "</script>",
+    ].join('\n');
+    const hits = byRule(findVueApiHits(src, { inVueSfc: true }), 'VUE017');
+    assert.equal(hits.filter((h) => h.kind === 'template-prop').length, 1, JSON.stringify(hits));
+    assert.equal(hits.filter((h) => h.kind === 'script-prop').length, 2, JSON.stringify(hits));
+    const quoted = 'const s = "this.$el";\n// this.$el';
+    assert.equal(byRule(findVueApiHits(quoted, { inVueSfc: false }), 'VUE017').length, 0);
+  });
 });

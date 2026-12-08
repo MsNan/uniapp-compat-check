@@ -1,7 +1,7 @@
 {
   "name": "uniapp-compat-check",
-  "version": "0.8.0",
-  "description": "uni-app 跨端兼容自查：未用条件编译包裹的浏览器对象（window/document/localStorage 等）、axios/jQuery、v-html、plus，#ifdef 未闭合/平台名写错，以及非 H5 的 * / body 选择器、App 端 url(//...)，从 vue 误导入 onLoad 等 uni-app 生命周期，把 data 写成对象字面量，微信小程序式属性插值 {{}}，Vue3 与 vue/nvue 同名的 js/ts 文件，官方兼容表里小程序不支持的 v-once / v-pre / 动态组件 component / Vue.filter / Vue.directive，仅 H5 可用的 v-cloak / transition / keep-alive / functional / 字符串 template / render / defineAsyncComponent，官方兼容表里小程序不支持的 model / inheritAttrs / $attrs / $listeners / activated，仅 H5 可用的 Vue.nextTick（this.$nextTick 不报）。离线、零依赖、确定性规则，附 Claude/Cursor 技能",
+  "version": "0.9.0",
+  "description": "uni-app 跨端兼容自查：未用条件编译包裹的浏览器对象（window/document/localStorage 等）、axios/jQuery、v-html、plus，#ifdef 未闭合/平台名写错，以及非 H5 的 * / body 选择器、App 端 url(//...)，从 vue 误导入 onLoad 等 uni-app 生命周期，把 data 写成对象字面量，微信小程序式属性插值 {{}}，Vue3 与 vue/nvue 同名的 js/ts 文件，官方兼容表里小程序不支持的 v-once / v-pre / 动态组件 component / Vue.filter / Vue.directive，仅 H5 可用的 v-cloak / transition / keep-alive / functional / 字符串 template / render / defineAsyncComponent，官方兼容表里小程序不支持的 model / inheritAttrs / $attrs / $listeners / activated，仅 H5 可用的 Vue.nextTick（this.$nextTick 不报），小程序不支持的 Vue.extend（组件选项 extends 不报），仅 H5 可用的 delimiters / $el。离线、零依赖、确定性规则，附 Claude/Cursor 技能",
   "main": "lib/scan.js",
   "bin": {
     "uniapp-compat-check": "bin/cli.js"

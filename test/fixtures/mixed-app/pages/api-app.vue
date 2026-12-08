@@ -9,11 +9,13 @@ export default {
   render(h) {
     return h('view');
   },
+  delimiters: ['[[', ']]'],
   model: { prop: 'title', event: 'change' },
   inheritAttrs: false,
   activated() {},
   mounted() {
-    console.log(this.$attrs, this.$listeners);
+    Vue.extend({});
+    console.log(this.$attrs, this.$listeners, this.$el);
   },
 };
 // #endif

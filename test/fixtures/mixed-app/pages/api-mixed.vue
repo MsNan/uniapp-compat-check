@@ -12,7 +12,8 @@ export default {
     Vue.filter('both', (v) => v);
     defineAsyncComponent(() => import('./x.vue'));
     Vue.nextTick(() => {});
-    console.log(this.$attrs, this.$listeners);
+    Vue.extend({});
+    console.log(this.$attrs, this.$listeners, this.$el);
     // #endif
     // #ifdef H5
     Vue.filter('h5', (v) => v);
@@ -20,14 +21,16 @@ export default {
     Vue.compile('<view/>');
     defineAsyncComponent(() => import('./h5.vue'));
     Vue.nextTick(() => {});
-    console.log(this.$attrs);
+    Vue.extend({});
+    console.log(this.$attrs, this.$el);
     // #endif
     // #ifdef APP-PLUS
     Vue.filter('app', (v) => v);
     Vue.directive('app', {});
     defineAsyncComponent(() => import('./app.vue'));
     Vue.nextTick(() => {});
-    console.log(this.$attrs);
+    Vue.extend({});
+    console.log(this.$attrs, this.$el);
     // #endif
   },
 };

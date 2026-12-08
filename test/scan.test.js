@@ -22,7 +22,7 @@ describe('scan fixtures', () => {
   it('bad-app reports the expected rule families', () => {
     const r = scan(fx('bad-app'));
     const ids = new Set(r.findings.map((f) => f.id));
-    for (const id of ['WEB001', 'WEB002', 'HTML001', 'APP001', 'CSS001', 'CSS002', 'CSS003', 'LIFE001', 'VUE001', 'VUE002', 'VUE003', 'VUE004', 'VUE005', 'VUE006', 'VUE007', 'VUE008', 'VUE009', 'VUE010', 'VUE011', 'VUE012', 'VUE013', 'VUE014', 'FILE001', 'IFDEF001', 'IFDEF002']) {
+    for (const id of ['WEB001', 'WEB002', 'HTML001', 'APP001', 'CSS001', 'CSS002', 'CSS003', 'LIFE001', 'VUE001', 'VUE002', 'VUE003', 'VUE004', 'VUE005', 'VUE006', 'VUE007', 'VUE008', 'VUE009', 'VUE010', 'VUE011', 'VUE012', 'VUE013', 'VUE014', 'VUE015', 'VUE016', 'VUE017', 'FILE001', 'IFDEF001', 'IFDEF002']) {
       assert.equal(ids.has(id), true, `missing ${id}: ${JSON.stringify(r.findings, null, 2)}`);
     }
     assert.ok(r.summary.error > 0);
@@ -209,6 +209,36 @@ describe('scan fixtures', () => {
     assert.equal(m12.some((f) => f.file.endsWith('pages/api-app.vue')), false, '$attrs in APP-PLUS must not be VUE012: ' + JSON.stringify(m12, null, 2));
     assert.equal(m13.some((f) => f.file.endsWith('pages/api-app.vue')), false, 'activated in APP-PLUS must not be VUE013: ' + JSON.stringify(m13, null, 2));
     assert.ok(m14.some((f) => /Vue\.nextTick/.test(f.message)), 'Vue.nextTick in H5||MP or APP-PLUS: ' + JSON.stringify(m14, null, 2));
+  });
+
+  it('VUE015–VUE017 follow official Vue API matrices; extends option stays quiet', () => {
+    const bad = scan(fx('bad-app'));
+    assert.ok(byId(bad, 'VUE015').some((f) => f.file.endsWith('pages/api-bad.vue') && /Vue\.extend/.test(f.message)), JSON.stringify(byId(bad, 'VUE015'), null, 2));
+    assert.ok(byId(bad, 'VUE016').some((f) => /delimiters/.test(f.message)), JSON.stringify(byId(bad, 'VUE016'), null, 2));
+    assert.ok(byId(bad, 'VUE017').some((f) => /\$el/.test(f.message)), JSON.stringify(byId(bad, 'VUE017'), null, 2));
+    assert.equal(bad.findings.some((f) => /extends/.test(f.message) && f.id !== 'VUE015'), false);
+
+    const clean = scan(fx('clean-app'));
+    for (const id of ['VUE015', 'VUE016', 'VUE017']) {
+      assert.equal(byId(clean, id).length, 0, JSON.stringify(byId(clean, id), null, 2));
+    }
+
+    const mixed = scan(fx('mixed-app'));
+    const m15 = byId(mixed, 'VUE015');
+    // Vue.extend: H5 and App supported, mini program not. Only the H5 || MP-WEIXIN block.
+    assert.equal(m15.length, 1, JSON.stringify(m15, null, 2));
+    assert.equal(m15[0].line, 15, JSON.stringify(m15, null, 2));
+    assert.equal(m15.some((f) => f.file.endsWith('pages/api-app.vue')), false, 'Vue.extend in APP-PLUS must not be VUE015: ' + JSON.stringify(m15, null, 2));
+
+    const m16 = byId(mixed, 'VUE016');
+    // delimiters: H5 only, so the APP-PLUS block is reported.
+    assert.ok(m16.some((f) => f.file.endsWith('pages/api-app.vue')), JSON.stringify(m16, null, 2));
+
+    const m17 = byId(mixed, 'VUE017');
+    const lines = m17.filter((f) => f.file.endsWith('pages/api-mixed.vue')).map((f) => f.line).sort((a, b) => a - b);
+    // $el: H5 only. H5 || MP-WEIXIN (16) and APP-PLUS (33) are reported; the H5-only block (25) is not.
+    assert.deepEqual(lines, [16, 33], JSON.stringify(m17, null, 2));
+    assert.ok(m17.some((f) => f.file.endsWith('pages/api-app.vue')), JSON.stringify(m17, null, 2));
   });
 
   it('FILE001 flags Vue3 same-name js/ts, not Vue2 or differently named helpers', () => {
