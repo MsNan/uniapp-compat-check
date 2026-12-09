@@ -245,4 +245,71 @@ describe('findVueApiHits', () => {
     const quoted = 'const s = "this.$el";\n// this.$el';
     assert.equal(byRule(findVueApiHits(quoted, { inVueSfc: false }), 'VUE017').length, 0);
   });
+
+  it('flags Vue.config.devtools / keyCodes / performance, not other Vue.config keys', () => {
+    const src = [
+      "import Vue from 'vue';",
+      "Vue.config.productionTip = false;",
+      "Vue.config.devtools = true;",
+      "Vue.config.keyCodes = { f1: 112 };",
+      "Vue.config.performance = true;",
+      "app.config.performance = true;",
+      "// Vue.config.devtools = true",
+      "const s = 'Vue.config.keyCodes';",
+    ].join('\n');
+    const hits = byRule(findVueApiHits(src, { inVueSfc: false }), 'VUE018');
+    assert.deepEqual(hits.map((h) => h.name), ['Vue.config.devtools', 'Vue.config.keyCodes', 'Vue.config.performance'], JSON.stringify(hits));
+  });
+
+  it('flags a boolean comments option, not a comments array or method', () => {
+    const src = [
+      "export default {",
+      "  comments: true,",
+      "  data() { return { comments: [] } },",
+      "};",
+    ].join('\n');
+    const hits = byRule(findVueApiHits(src, { inVueSfc: true }), 'VUE019');
+    assert.equal(hits.length, 1, JSON.stringify(hits));
+    const off = "export default { comments: false, data() { return {} } };";
+    assert.equal(byRule(findVueApiHits(off, { inVueSfc: true }), 'VUE019').length, 1);
+    const list = "export default { comments: [], name: 'Article' };";
+    assert.equal(byRule(findVueApiHits(list, { inVueSfc: true }), 'VUE019').length, 0);
+    const method = "export default { comments() {}, data() { return {} } };";
+    assert.equal(byRule(findVueApiHits(method, { inVueSfc: true }), 'VUE019').length, 0);
+  });
+
+  it('flags .$isServer in script and $isServer in template, not a bare $isServer variable', () => {
+    const src = [
+      "<template>",
+      '  <view v-if="$isServer"></view>',
+      "  <!-- $isServer -->",
+      "</template>",
+      "<script>",
+      "export default {",
+      "  mounted() {",
+      "    if (this.$isServer) {}",
+      "    const $isServer = 1;",
+      "  },",
+      "};",
+      "<\/script>",
+    ].join('\n');
+    const hits = byRule(findVueApiHits(src, { inVueSfc: true }), 'VUE020');
+    assert.equal(hits.filter((h) => h.kind === 'template-prop').length, 1, JSON.stringify(hits));
+    assert.equal(hits.filter((h) => h.kind === 'script-prop').length, 1, JSON.stringify(hits));
+    const quoted = 'const s = "this.$isServer";\n// this.$isServer';
+    assert.equal(byRule(findVueApiHits(quoted, { inVueSfc: false }), 'VUE020').length, 0);
+  });
+
+  it('flags Vue 3 render helpers imported from vue or called, not h', () => {
+    const src = [
+      "import { resolveComponent, h } from 'vue';",
+      "const vnode = resolveDynamicComponent('x');",
+      "withDirectives(vnode, []);",
+      "createRenderer({});",
+      "resolveDirective('focus');",
+    ].join('\n');
+    const hits = byRule(findVueApiHits(src, { inVueSfc: false }), 'VUE021');
+    const names = hits.map((h) => h.name).sort();
+    assert.deepEqual(names, ['createRenderer', 'resolveComponent', 'resolveDirective', 'resolveDynamicComponent', 'withDirectives'], JSON.stringify(hits));
+  });
 });
