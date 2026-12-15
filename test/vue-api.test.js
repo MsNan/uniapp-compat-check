@@ -312,4 +312,25 @@ describe('findVueApiHits', () => {
     const names = hits.map((h) => h.name).sort();
     assert.deepEqual(names, ['createRenderer', 'resolveComponent', 'resolveDirective', 'resolveDynamicComponent', 'withDirectives'], JSON.stringify(hits));
   });
+
+  it('flags the el option only inside new Vue({ ... })', () => {
+    const src = [
+      "import Vue from 'vue';",
+      "const a = new Vue({ el: '#app', data() { return { el: 1 } } });",
+      "const b = new Vue({ ...App, el });",
+      "new window.Vue({ 'el': '#root' });",
+      "// const c = new Vue({ el: '#comment' });",
+      "const text = \"new Vue({ el: '#string' })\";",
+      "const config = { el: '#config' };",
+      "const d = new Vue({ methods: { el() {} } });",
+      "const options = { el: '#var' };",
+      "const e = new Vue(options);",
+      "new Vuex.Store({ el: 1 });",
+      "export default { el: '#component' };",
+      "app.$mount();",
+    ].join('\n');
+    const hits = byRule(findVueApiHits(src, { inVueSfc: false }), 'VUE022');
+    assert.equal(hits.length, 3, JSON.stringify(hits));
+    assert.ok(hits.every((h) => h.kind === 'new-vue-el'));
+  });
 });

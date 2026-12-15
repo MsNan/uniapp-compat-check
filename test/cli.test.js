@@ -68,6 +68,7 @@ describe('cli', () => {
     assert.match(rules.logs, /VUE019/);
     assert.match(rules.logs, /VUE020/);
     assert.match(rules.logs, /VUE021/);
+    assert.match(rules.logs, /VUE022/);
     assert.match(rules.logs, /data 必须是返回对象的函数/);
     assert.match(rules.logs, /微信小程序式属性插值/);
     assert.match(rules.logs, /同名 js\/ts/);

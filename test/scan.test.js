@@ -22,7 +22,7 @@ describe('scan fixtures', () => {
   it('bad-app reports the expected rule families', () => {
     const r = scan(fx('bad-app'));
     const ids = new Set(r.findings.map((f) => f.id));
-    for (const id of ['WEB001', 'WEB002', 'HTML001', 'APP001', 'CSS001', 'CSS002', 'CSS003', 'LIFE001', 'VUE001', 'VUE002', 'VUE003', 'VUE004', 'VUE005', 'VUE006', 'VUE007', 'VUE008', 'VUE009', 'VUE010', 'VUE011', 'VUE012', 'VUE013', 'VUE014', 'VUE015', 'VUE016', 'VUE017', 'VUE018', 'VUE019', 'VUE020', 'VUE021', 'FILE001', 'IFDEF001', 'IFDEF002']) {
+    for (const id of ['WEB001', 'WEB002', 'HTML001', 'APP001', 'CSS001', 'CSS002', 'CSS003', 'LIFE001', 'VUE001', 'VUE002', 'VUE003', 'VUE004', 'VUE005', 'VUE006', 'VUE007', 'VUE008', 'VUE009', 'VUE010', 'VUE011', 'VUE012', 'VUE013', 'VUE014', 'VUE015', 'VUE016', 'VUE017', 'VUE018', 'VUE019', 'VUE020', 'VUE021', 'VUE022', 'FILE001', 'IFDEF001', 'IFDEF002']) {
       assert.equal(ids.has(id), true, `missing ${id}: ${JSON.stringify(r.findings, null, 2)}`);
     }
     assert.ok(r.summary.error > 0);
@@ -262,6 +262,26 @@ describe('scan fixtures', () => {
     assert.deepEqual(lines('VUE020'), [10], JSON.stringify(byId(mixed, 'VUE020'), null, 2));
     // Render helpers: H5 only. H5 || MP-WEIXIN (11) and APP-PLUS (21) are reported; the H5-only block (16) is not.
     assert.deepEqual(lines('VUE021'), [11, 21], JSON.stringify(byId(mixed, 'VUE021'), null, 2));
+  });
+
+  it('VUE022 flags the el mount option of new Vue({ ... }) outside H5-only code', () => {
+    const bad = scan(fx('bad-app'));
+    const elBad = byId(bad, 'VUE022').filter((f) => f.file.endsWith('pages/el-bad.vue'));
+    // Lines 9, 17 (shorthand) and 21 (new window.Vue, quoted key). Comments, strings, data fields,
+    // plain objects, methods named el(), options passed by variable and compat-check-ignore stay quiet.
+    assert.deepEqual(elBad.map((f) => f.line).sort((a, b) => a - b), [9, 17, 21], JSON.stringify(byId(bad, 'VUE022'), null, 2));
+
+    const vue2 = scan(fx('vue2-app'));
+    assert.deepEqual(byId(vue2, 'VUE022').map((f) => f.file + ':' + f.line), ['main.js:6'], JSON.stringify(byId(vue2, 'VUE022'), null, 2));
+
+    const mixed = scan(fx('mixed-app'));
+    const lines = byId(mixed, 'VUE022').filter((f) => f.file.endsWith('pages/el-mixed.vue')).map((f) => f.line).sort((a, b) => a - b);
+    // el: H5 only. APP-PLUS (12), H5 || MP-WEIXIN (15) and #ifndef H5 (18) are reported; the H5-only block (9) is not.
+    assert.deepEqual(lines, [12, 15, 18], JSON.stringify(byId(mixed, 'VUE022'), null, 2));
+
+    // platforms/h5 only compiles for H5.
+    const clean = scan(fx('clean-app'));
+    assert.equal(byId(clean, 'VUE022').length, 0, JSON.stringify(byId(clean, 'VUE022'), null, 2));
   });
 
   it('FILE001 flags Vue3 same-name js/ts, not Vue2 or differently named helpers', () => {
