@@ -333,4 +333,38 @@ describe('findVueApiHits', () => {
     assert.equal(hits.length, 3, JSON.stringify(hits));
     assert.ok(hits.every((h) => h.kind === 'new-vue-el'));
   });
+
+  it('flags Vue 3 app.config.performance only on Vue app instances', () => {
+    const src = [
+      "import { createSSRApp, createApp as createVueApp } from 'vue';",
+      "const app = createSSRApp({});",
+      "app.config.performance = true;",
+      "app?.config?.['performance'] = false;",
+      "app['config'].performance = true;",
+      "const vueApp = createVueApp({});",
+      "vueApp.config.performance = true;",
+      "const ns = Vue.createApp({});",
+      "ns.config.performance = true;",
+      "createSSRApp({}).config.performance = true;",
+      "app.config = { errorHandler() {}, performance: true };",
+      "// app.config.performance = true;",
+      "const text = 'app.config.performance = true';",
+      "const settings = { config: { performance: true } };",
+      "settings.config.performance = false;",
+      "chart.config.performance = 1;",
+      "const other = createChart({});",
+      "other.config.performance = 1;",
+      "app.config.errorHandler = () => {};",
+      "app.config.globalProperties.$x = 1;",
+      "app.config.performanceMode = 1;",
+      "myapp.config.performance = 1;",
+      "this.app.config.performance = 1;",
+      "Vue.config.performance = true;",
+      "const perf = app.config;",
+    ].join('\n');
+    const hits = byRule(findVueApiHits(src, { inVueSfc: false }), 'VUE023');
+    const lineOf = (i) => src.slice(0, i).split('\n').length;
+    assert.deepEqual(hits.map((h) => lineOf(h.index)).sort((a, b) => a - b), [3, 4, 5, 7, 9, 10, 11], JSON.stringify(hits));
+    assert.equal(byRule(findVueApiHits(src, { inVueSfc: false }), 'VUE018').length, 1);
+  });
 });

@@ -8,3 +8,11 @@ Vue.nextTick(() => {});
 const quoted = "Vue.filter('nope', (v) => v)";
 // Vue.filter('comment', (v) => v);
 // Vue.nextTick(() => {});
+
+// Vue 3 入口写法：app.config.performance
+import { createSSRApp } from 'vue';
+export function createApp() {
+  const app = createSSRApp({});
+  app.config.performance = true;
+  return { app };
+}
