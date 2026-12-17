@@ -16,3 +16,8 @@ export function createApp() {
   app.config.performance = true;
   return { app };
 }
+
+// Vue 3 全局自定义指令：app.directive(
+app.directive('focus', {
+  mounted(el) {},
+});

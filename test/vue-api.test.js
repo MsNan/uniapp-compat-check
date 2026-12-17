@@ -367,4 +367,40 @@ describe('findVueApiHits', () => {
     assert.deepEqual(hits.map((h) => lineOf(h.index)).sort((a, b) => a - b), [3, 4, 5, 7, 9, 10, 11], JSON.stringify(hits));
     assert.equal(byRule(findVueApiHits(src, { inVueSfc: false }), 'VUE018').length, 1);
   });
+  it('flags Vue 3 app.directive() only on Vue app instances, separate from VUE007', () => {
+    const src = [
+      "import { createSSRApp, createApp as createVueApp } from 'vue';",
+      "const app = createSSRApp({});",
+      "app.directive('focus', {});",
+      "app?.directive('hl', {});",
+      "app['directive']('pin', {});",
+      "app?.['directive']('pin2', {});",
+      "app.use(pinia).component('X', {}).directive('chain', {});",
+      "const vueApp = createVueApp({});",
+      "vueApp.directive('alias', {});",
+      "const ns = Vue.createApp({});",
+      "ns.directive('ns', {});",
+      "createSSRApp({}).directive('direct', {});",
+      "createApp({}).use(store).directive('directChain', {});",
+      "app.directive?.('optionalCall', {});",
+      "Vue.directive('legacy', {});",
+      "// app.directive('comment', {});",
+      "const text = \"app.directive('str', {})\";",
+      "editor.directive('other', {});",
+      "const other = createEditor({});",
+      "other.directive('o', {});",
+      "directive('bare', {});",
+      "const reg = app.directive;",
+      "app.directives('plural', {});",
+      "myapp.directive('m', {});",
+      "this.app.directive('t', {});",
+      "app.mount('#app').directive('afterMount', {});",
+      "const d = app.directive;",
+    ].join('\n');
+    const hits = byRule(findVueApiHits(src, { inVueSfc: false }), 'VUE024');
+    const lineOf = (i) => src.slice(0, i).split('\n').length;
+    assert.deepEqual(hits.map((h) => lineOf(h.index)).sort((a, b) => a - b), [3, 4, 5, 6, 7, 9, 11, 12, 13, 14], JSON.stringify(hits));
+    // Vue.directive( stays VUE007 and is not reported twice.
+    assert.deepEqual(byRule(findVueApiHits(src, { inVueSfc: false }), 'VUE007').map((h) => lineOf(h.index)), [15]);
+  });
 });
